@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "mcmcp",
+  "version": "${version}",
+  "name": "McMCP",
+  "description": "Control the Minecraft client over MCP.",
+  "authors": ["dnlblasco"],
+  "contact": {
+    "sources": "https://github.com/dnlblasco/McMCP"
+  },
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": [{ "adapter": "kotlin", "value": "io.github.dnlblasco.mcmcp.McMcpClient" }]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*",
+    "fabric-language-kotlin": ">=1.14.4"
+  }
+}
