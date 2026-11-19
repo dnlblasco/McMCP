@@ -1,8 +1,52 @@
 package io.github.dnlblasco.mcmcp
 
+import io.github.dnlblasco.mcmcp.bridge.ClientBridge
+import io.github.dnlblasco.mcmcp.game.readGameStatus
+import io.github.dnlblasco.mcmcp.protocol.McpHandler
+import io.github.dnlblasco.mcmcp.tools.StatusTool
+import io.github.dnlblasco.mcmcp.transport.McpHttpServer
+import io.github.dnlblasco.mcmcp.transport.ServerConfig
 import net.fabricmc.api.ClientModInitializer
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
+import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.Minecraft
+import org.slf4j.LoggerFactory
 
 object McMcpClient : ClientModInitializer {
+    private const val MOD_ID = "mcmcp"
+    private val logger = LoggerFactory.getLogger(MOD_ID)
+    private var server: McpHttpServer? = null
+
     override fun onInitializeClient() {
+        ClientLifecycleEvents.CLIENT_STARTED.register(::start)
+        ClientLifecycleEvents.CLIENT_STOPPING.register { stop() }
+    }
+
+    private fun start(client: Minecraft) {
+        // A broken MCP server should never take the game down with it.
+        try {
+            val loader = FabricLoader.getInstance()
+            val config = ServerConfig.loadOrCreate(loader.configDir.resolve("$MOD_ID.json"))
+            val bridge = ClientBridge(client::execute)
+            val handler = McpHandler(
+                serverVersion = loader.getModContainer(MOD_ID).get().metadata.version.friendlyString,
+                tools = listOf(StatusTool(bridge) { readGameStatus(client) }),
+                onToolFailure = { name, e -> logger.error("Tool {} failed", name, e) },
+            )
+            server = McpHttpServer(config.port, config.token, handler::handle).also {
+                it.start()
+                logger.info("MCP server listening on http://127.0.0.1:{}/mcp", it.port)
+            }
+        } catch (e: Exception) {
+            logger.error("Could not start the MCP server", e)
+        }
+    }
+
+    private fun stop() {
+        server?.let {
+            it.stop()
+            logger.info("MCP server stopped")
+        }
+        server = null
     }
 }
