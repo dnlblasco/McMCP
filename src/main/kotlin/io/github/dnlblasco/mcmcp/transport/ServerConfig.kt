@@ -6,14 +6,14 @@ import java.nio.file.Path
 import java.security.SecureRandom
 import java.util.Base64
 
-class ServerConfig(val port: Int, val token: String) {
+class ServerConfig(val port: Int, val requireToken: Boolean, val token: String) {
     // Deliberately omits the token, so the config is safe to log.
-    override fun toString() = "ServerConfig(port=$port)"
+    override fun toString() = "ServerConfig(port=$port, requireToken=$requireToken)"
 
     companion object {
         const val DEFAULT_PORT = 25599
 
-        private class Stored(val port: Int? = null, val token: String? = null)
+        private class Stored(val port: Int? = null, val requireToken: Boolean? = null, val token: String? = null)
 
         private val gson = GsonBuilder().setPrettyPrinting().create()
 
@@ -32,13 +32,14 @@ class ServerConfig(val port: Int, val token: String) {
 
             val port = stored?.port ?: DEFAULT_PORT
             check(port in 1..65535) { "Invalid port $port in $path" }
+            val requireToken = stored?.requireToken ?: false
             val token = stored?.token?.takeIf { it.isNotBlank() } ?: generateToken()
 
-            if (stored?.port != port || stored.token != token) {
+            if (stored?.port != port || stored.requireToken != requireToken || stored.token != token) {
                 Files.createDirectories(path.toAbsolutePath().parent)
-                Files.writeString(path, gson.toJson(Stored(port, token)))
+                Files.writeString(path, gson.toJson(Stored(port, requireToken, token)))
             }
-            return ServerConfig(port, token)
+            return ServerConfig(port, requireToken, token)
         }
 
         private fun generateToken(): String {

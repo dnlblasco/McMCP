@@ -16,7 +16,8 @@ import java.util.concurrent.Executors
  */
 class McpHttpServer(
     private val requestedPort: Int,
-    private val token: String,
+    /** Bearer token clients must send, or null to accept unauthenticated requests. */
+    private val token: String?,
     private val handler: (String) -> String?,
 ) {
     private var server: HttpServer? = null
@@ -82,6 +83,7 @@ class McpHttpServer(
     }
 
     private fun isAuthorized(header: String?): Boolean {
+        if (token == null) return true
         if (header == null || !header.startsWith("Bearer ", ignoreCase = true)) return false
         return MessageDigest.isEqual(header.substring(7).toByteArray(), token.toByteArray())
     }

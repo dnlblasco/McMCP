@@ -61,6 +61,27 @@ class McpHttpServerTest {
     }
 
     @Test
+    fun `without a token requests are accepted but host and origin are still checked`() {
+        server.stop()
+        val open = McpHttpServer(0, null) { it }
+        open.start()
+        try {
+            fun status(origin: String?) = Socket("127.0.0.1", open.port).use { socket ->
+                socket.soTimeout = 5000
+                val originLine = origin?.let { "Origin: $it\r\n" }.orEmpty()
+                socket.getOutputStream().write(
+                    "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:${open.port}\r\n${originLine}Content-Length: 2\r\n\r\nhi".toByteArray(),
+                )
+                socket.getInputStream().bufferedReader().readLine().split(" ")[1]
+            }
+            assertEquals("200", status(null))
+            assertEquals("403", status("https://evil.example"))
+        } finally {
+            open.stop()
+        }
+    }
+
+    @Test
     fun `foreign host is forbidden`() = assertEquals("403", send(host = "evil.example:${server.port}", body = ""))
 
     @Test

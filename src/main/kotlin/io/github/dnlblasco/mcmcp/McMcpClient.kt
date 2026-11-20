@@ -33,7 +33,7 @@ object McMcpClient : ClientModInitializer {
                 tools = listOf(StatusTool(bridge) { readGameStatus(client) }),
                 onToolFailure = { name, e -> logger.error("Tool {} failed", name, e) },
             )
-            server = McpHttpServer(config.port, config.token, handler::handle).also {
+            server = McpHttpServer(config.port, config.token.takeIf { config.requireToken }, handler::handle).also {
                 it.start()
                 logger.info("MCP server listening on http://127.0.0.1:{}/mcp", it.port)
             }

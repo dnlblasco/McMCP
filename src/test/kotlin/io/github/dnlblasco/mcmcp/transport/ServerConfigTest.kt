@@ -41,7 +41,19 @@ class ServerConfigTest {
     }
 
     @Test
+    fun `token is not required by default`() {
+        assertFalse(ServerConfig.loadOrCreate(path).requireToken)
+    }
+
+    @Test
+    fun `token requirement can be enabled`() {
+        Files.createDirectories(path.parent)
+        Files.writeString(path, """{"requireToken": true}""")
+        assertTrue(ServerConfig.loadOrCreate(path).requireToken)
+    }
+
+    @Test
     fun `toString hides the token`() {
-        assertFalse(ServerConfig(1, "hunter2").toString().contains("hunter2"))
+        assertFalse(ServerConfig(1, true, "hunter2").toString().contains("hunter2"))
     }
 }
