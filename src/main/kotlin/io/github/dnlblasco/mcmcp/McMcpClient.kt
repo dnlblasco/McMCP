@@ -1,13 +1,15 @@
 package io.github.dnlblasco.mcmcp
 
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
+import io.github.dnlblasco.mcmcp.game.captureChat
 import io.github.dnlblasco.mcmcp.game.captureLogs
-import io.github.dnlblasco.mcmcp.game.readGameStatus
 import io.github.dnlblasco.mcmcp.protocol.McpHandler
+import io.github.dnlblasco.mcmcp.tools.ChatEntry
+import io.github.dnlblasco.mcmcp.tools.ChatReadTool
 import io.github.dnlblasco.mcmcp.tools.LogEntry
 import io.github.dnlblasco.mcmcp.tools.LogsReadTool
 import io.github.dnlblasco.mcmcp.tools.RingBuffer
-import io.github.dnlblasco.mcmcp.tools.StatusTool
+import io.github.dnlblasco.mcmcp.tools.queryTools
 import io.github.dnlblasco.mcmcp.transport.McpHttpServer
 import io.github.dnlblasco.mcmcp.transport.ServerConfig
 import net.fabricmc.api.ClientModInitializer
@@ -20,10 +22,12 @@ object McMcpClient : ClientModInitializer {
     private const val MOD_ID = "mcmcp"
     private val logger = LoggerFactory.getLogger(MOD_ID)
     private val logs = RingBuffer<LogEntry>(5000)
+    private val chat = RingBuffer<ChatEntry>(1000)
     private var server: McpHttpServer? = null
 
     override fun onInitializeClient() {
         captureLogs(logs)
+        captureChat(chat)
         ClientLifecycleEvents.CLIENT_STARTED.register(::start)
         ClientLifecycleEvents.CLIENT_STOPPING.register { stop() }
     }
@@ -36,9 +40,9 @@ object McMcpClient : ClientModInitializer {
             val bridge = ClientBridge(client::execute)
             val handler = McpHandler(
                 serverVersion = loader.getModContainer(MOD_ID).get().metadata.version.friendlyString,
-                tools = listOf(
-                    StatusTool(bridge) { readGameStatus(client) },
+                tools = queryTools(client, bridge) + listOf(
                     LogsReadTool(logs) { listOf(client.user.accessToken, config.token) },
+                    ChatReadTool(chat),
                 ),
                 onToolFailure = { name, e -> logger.error("Tool {} failed", name, e) },
             )
