@@ -1,8 +1,12 @@
 package io.github.dnlblasco.mcmcp
 
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
+import io.github.dnlblasco.mcmcp.game.captureLogs
 import io.github.dnlblasco.mcmcp.game.readGameStatus
 import io.github.dnlblasco.mcmcp.protocol.McpHandler
+import io.github.dnlblasco.mcmcp.tools.LogEntry
+import io.github.dnlblasco.mcmcp.tools.LogsReadTool
+import io.github.dnlblasco.mcmcp.tools.RingBuffer
 import io.github.dnlblasco.mcmcp.tools.StatusTool
 import io.github.dnlblasco.mcmcp.transport.McpHttpServer
 import io.github.dnlblasco.mcmcp.transport.ServerConfig
@@ -15,9 +19,11 @@ import org.slf4j.LoggerFactory
 object McMcpClient : ClientModInitializer {
     private const val MOD_ID = "mcmcp"
     private val logger = LoggerFactory.getLogger(MOD_ID)
+    private val logs = RingBuffer<LogEntry>(5000)
     private var server: McpHttpServer? = null
 
     override fun onInitializeClient() {
+        captureLogs(logs)
         ClientLifecycleEvents.CLIENT_STARTED.register(::start)
         ClientLifecycleEvents.CLIENT_STOPPING.register { stop() }
     }
@@ -30,7 +36,10 @@ object McMcpClient : ClientModInitializer {
             val bridge = ClientBridge(client::execute)
             val handler = McpHandler(
                 serverVersion = loader.getModContainer(MOD_ID).get().metadata.version.friendlyString,
-                tools = listOf(StatusTool(bridge) { readGameStatus(client) }),
+                tools = listOf(
+                    StatusTool(bridge) { readGameStatus(client) },
+                    LogsReadTool(logs) { listOf(client.user.accessToken, config.token) },
+                ),
                 onToolFailure = { name, e -> logger.error("Tool {} failed", name, e) },
             )
             server = McpHttpServer(config.port, config.token.takeIf { config.requireToken }, handler::handle).also {

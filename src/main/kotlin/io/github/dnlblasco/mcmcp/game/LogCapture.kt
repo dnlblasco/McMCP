@@ -1,0 +1,37 @@
+package io.github.dnlblasco.mcmcp.game
+
+import io.github.dnlblasco.mcmcp.tools.LogEntry
+import io.github.dnlblasco.mcmcp.tools.LogLevel
+import io.github.dnlblasco.mcmcp.tools.RingBuffer
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import org.apache.logging.log4j.LogManager
+import org.apache.logging.log4j.core.LogEvent
+import org.apache.logging.log4j.core.LoggerContext
+import org.apache.logging.log4j.core.appender.AbstractAppender
+import org.apache.logging.log4j.core.config.Property
+
+private val TIME = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault())
+private const val MAX_STACK_LINES = 30
+
+/** Copies everything that reaches the root logger into [buffer]. */
+fun captureLogs(buffer: RingBuffer<LogEntry>) {
+    val appender = object : AbstractAppender("McMCP", null, null, true, Property.EMPTY_ARRAY) {
+        override fun append(event: LogEvent) {
+            val message = buildString {
+                append(event.message.formattedMessage)
+                event.thrown?.let { thrown ->
+                    thrown.stackTraceToString().lineSequence().take(MAX_STACK_LINES).forEach { append('\n').append(it) }
+                }
+            }
+            val level = LogLevel.entries.find { it.name == event.level.name() } ?: LogLevel.INFO
+            val logger = event.loggerName.orEmpty().substringAfterLast('.').ifEmpty { "root" }
+            buffer.add(LogEntry(TIME.format(Instant.ofEpochMilli(event.instant.epochMillisecond)), level, logger, message))
+        }
+    }
+    appender.start()
+    val context = LogManager.getContext(false) as LoggerContext
+    context.configuration.rootLogger.addAppender(appender, null, null)
+    context.updateLoggers()
+}
