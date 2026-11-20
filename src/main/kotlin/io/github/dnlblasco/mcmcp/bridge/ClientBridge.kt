@@ -17,12 +17,17 @@ class ClientBridge(
      * Runs [block] on [clientThread] and waits for its result. Must not be called from the client thread.
      * If the wait times out before [block] has started, [block] will not run at all.
      */
-    fun <T> call(block: () -> T): T {
+    fun <T> call(block: () -> T): T = callAsync { CompletableFuture.completedFuture(block()) }
+
+    /** Like [call], for work that is started on [clientThread] and finishes later. */
+    fun <T> callAsync(block: () -> CompletableFuture<T>): T {
         val future = CompletableFuture<T>()
         clientThread.execute {
             if (future.isDone) return@execute
             try {
-                future.complete(block())
+                block().whenComplete { value, error ->
+                    if (error == null) future.complete(value) else future.completeExceptionally(error)
+                }
             } catch (e: Throwable) {
                 future.completeExceptionally(e)
             }

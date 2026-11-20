@@ -11,7 +11,9 @@ interface Tool {
     fun call(arguments: JsonObject): ToolResult
 }
 
-class ToolResult(val text: String, val isError: Boolean = false)
+class ToolResult(val text: String, val isError: Boolean = false, val images: List<Image> = emptyList())
+
+class Image(val mimeType: String, val bytes: ByteArray)
 
 /** A failure whose message is meant to be shown to the client as is. */
 class ToolException(message: String) : RuntimeException(message)

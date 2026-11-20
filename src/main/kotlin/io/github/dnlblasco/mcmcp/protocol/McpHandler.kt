@@ -5,6 +5,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import java.util.Base64
 
 /** Handles MCP JSON-RPC messages, independently of the transport that carries them. */
 class McpHandler(
@@ -89,6 +90,13 @@ class McpHandler(
                     addProperty("type", "text")
                     addProperty("text", outcome.text)
                 })
+                outcome.images.forEach { image ->
+                    add(JsonObject().apply {
+                        addProperty("type", "image")
+                        addProperty("data", Base64.getEncoder().encodeToString(image.bytes))
+                        addProperty("mimeType", image.mimeType)
+                    })
+                }
             })
             addProperty("isError", outcome.isError)
         })
