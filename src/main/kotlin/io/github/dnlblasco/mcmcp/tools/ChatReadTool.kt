@@ -5,7 +5,13 @@ import com.google.gson.JsonObject
 import io.github.dnlblasco.mcmcp.protocol.Tool
 import io.github.dnlblasco.mcmcp.protocol.ToolResult
 
-class ChatEntry(val kind: String, val sender: String?, val text: String)
+class ChatEntry(val kind: String, val sender: String?, val text: String) {
+    fun toJson() = JsonObject().apply {
+        addProperty("kind", kind)
+        sender?.let { addProperty("sender", it) }
+        addProperty("text", text)
+    }
+}
 
 class ChatReadTool(private val buffer: RingBuffer<ChatEntry>) : Tool {
     override val name = "chat_read"
@@ -24,13 +30,7 @@ class ChatReadTool(private val buffer: RingBuffer<ChatEntry>) : Tool {
         return ToolResult(JsonObject().apply {
             addProperty("cursor", page.cursor)
             add("messages", JsonArray().apply {
-                page.items.forEach { entry ->
-                    add(JsonObject().apply {
-                        addProperty("kind", entry.kind)
-                        entry.sender?.let { addProperty("sender", it) }
-                        addProperty("text", entry.text)
-                    })
-                }
+                page.items.forEach { add(it.toJson()) }
             })
         }.toString())
     }

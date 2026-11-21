@@ -29,9 +29,10 @@ internal fun JsonObject.boolean(key: String, default: Boolean): Boolean {
     return value.asBoolean
 }
 
-internal fun schema(properties: JsonObject.() -> Unit = {}) = JsonObject().apply {
+internal fun schema(required: List<String> = emptyList(), properties: JsonObject.() -> Unit = {}) = JsonObject().apply {
     addProperty("type", "object")
     add("properties", JsonObject().apply(properties))
+    if (required.isNotEmpty()) add("required", JsonArray().apply { required.forEach(::add) })
     addProperty("additionalProperties", false)
 }
 

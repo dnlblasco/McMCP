@@ -4,9 +4,13 @@ import io.github.dnlblasco.mcmcp.bridge.ClientBridge
 import io.github.dnlblasco.mcmcp.game.ScreenCapture
 import io.github.dnlblasco.mcmcp.game.captureChat
 import io.github.dnlblasco.mcmcp.game.captureLogs
+import io.github.dnlblasco.mcmcp.game.runCommand
+import io.github.dnlblasco.mcmcp.game.sendChatMessage
 import io.github.dnlblasco.mcmcp.protocol.McpHandler
 import io.github.dnlblasco.mcmcp.tools.ChatEntry
 import io.github.dnlblasco.mcmcp.tools.ChatReadTool
+import io.github.dnlblasco.mcmcp.tools.ChatSendTool
+import io.github.dnlblasco.mcmcp.tools.CommandRunTool
 import io.github.dnlblasco.mcmcp.tools.LogEntry
 import io.github.dnlblasco.mcmcp.tools.LogsReadTool
 import io.github.dnlblasco.mcmcp.tools.RingBuffer
@@ -45,6 +49,8 @@ object McMcpClient : ClientModInitializer {
                 tools = queryTools(client, bridge) + listOf(
                     LogsReadTool(logs) { listOf(client.user.accessToken, config.token) },
                     ChatReadTool(chat),
+                    ChatSendTool { message -> bridge.call { sendChatMessage(client, message) } },
+                    CommandRunTool(chat, { command -> bridge.call { runCommand(client, command) } }),
                     ScreenshotTool(ScreenCapture(client, bridge)::capture),
                 ),
                 onToolFailure = { name, e -> logger.error("Tool {} failed", name, e) },
