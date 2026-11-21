@@ -30,3 +30,11 @@ tasks.processResources {
 tasks.test {
     useJUnitPlatform()
 }
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "mcmcp-test"
+        enableGameTests = false
+    }
+}
