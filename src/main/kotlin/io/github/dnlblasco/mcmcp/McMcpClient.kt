@@ -1,6 +1,12 @@
 package io.github.dnlblasco.mcmcp
 
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
+import io.github.dnlblasco.mcmcp.bridge.TaskScheduler
+import io.github.dnlblasco.mcmcp.game.ControlState
+import io.github.dnlblasco.mcmcp.game.InputController
+import io.github.dnlblasco.mcmcp.game.registerPanicKey
+import io.github.dnlblasco.mcmcp.protocol.ToolException
+import io.github.dnlblasco.mcmcp.tools.inputTools
 import io.github.dnlblasco.mcmcp.game.ScreenCapture
 import io.github.dnlblasco.mcmcp.game.Session
 import io.github.dnlblasco.mcmcp.game.captureChat
@@ -31,11 +37,13 @@ object McMcpClient : ClientModInitializer {
     private val logger = LoggerFactory.getLogger(MOD_ID)
     private val logs = RingBuffer<LogEntry>(5000)
     private val chat = RingBuffer<ChatEntry>(1000)
+    private val scheduler = TaskScheduler()
     private var server: McpHttpServer? = null
 
     override fun onInitializeClient() {
         captureLogs(logs)
         captureChat(chat)
+        registerPanicKey(scheduler)
         ClientLifecycleEvents.CLIENT_STARTED.register(::start)
         ClientLifecycleEvents.CLIENT_STOPPING.register { stop() }
     }
@@ -48,7 +56,8 @@ object McMcpClient : ClientModInitializer {
             val bridge = ClientBridge(client::execute)
             val handler = McpHandler(
                 serverVersion = loader.getModContainer(MOD_ID).get().metadata.version.friendlyString,
-                tools = queryTools(client, bridge) + sessionTools(Session(client, bridge)) + listOf(
+                tools = queryTools(client, bridge) + sessionTools(Session(client, bridge)) +
+                    inputTools(InputController(client, bridge, scheduler)) + listOf(
                     LogsReadTool(logs) { listOf(client.user.accessToken, config.token) },
                     ChatReadTool(chat),
                     ChatSendTool { message -> bridge.call { sendChatMessage(client, message) } },
@@ -56,6 +65,12 @@ object McMcpClient : ClientModInitializer {
                     ScreenshotTool(ScreenCapture(client, bridge)::capture),
                 ),
                 onToolFailure = { name, e -> logger.error("Tool {} failed", name, e) },
+                beforeControl = {
+                    if (!ControlState.enabled) {
+                        throw ToolException("The player disabled remote control with the panic key. Do not retry until they enable it again.")
+                    }
+                    ControlState.touch()
+                },
             )
             server = McpHttpServer(config.port, config.token.takeIf { config.requireToken }, handler::handle).also {
                 it.start()

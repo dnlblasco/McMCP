@@ -11,6 +11,7 @@ private class SimpleTool(
     override val name: String,
     override val description: String,
     override val inputSchema: JsonObject = schema(),
+    override val controlsGame: Boolean = false,
     private val run: (JsonObject) -> JsonObject,
 ) : Tool {
     override fun call(arguments: JsonObject) = ToolResult(run(arguments).toString())
@@ -40,6 +41,7 @@ fun sessionTools(session: Session): List<Tool> = listOf(
                 options = listOf("decline", "accept"),
             )
         },
+        controlsGame = true,
     ) { arguments ->
         val address = arguments.string("address") ?: throw ToolException("'address' is required")
         val packs = arguments.string("resource_packs") ?: "decline"
@@ -49,6 +51,7 @@ fun sessionTools(session: Session): List<Tool> = listOf(
     SimpleTool(
         "server_disconnect",
         "Leave the current multiplayer server or singleplayer world. Singleplayer worlds are saved first.",
+        controlsGame = true,
     ) { session.disconnect(Duration.ofSeconds(60)) },
     SimpleTool(
         "world_list",
@@ -61,6 +64,7 @@ fun sessionTools(session: Session): List<Tool> = listOf(
             property("name", "string", "The world id, as returned by world_list.")
             property("timeout", "integer", "Seconds to wait for the world to load (default 120).", TIMEOUT_RANGE)
         },
+        controlsGame = true,
     ) { arguments ->
         val id = arguments.string("name") ?: throw ToolException("'name' is required")
         session.openWorld(id, arguments.timeout(120))

@@ -10,6 +10,7 @@ private const val MAX_CHAT_LENGTH = 256
 
 class ChatSendTool(private val send: (String) -> Unit) : Tool {
     override val name = "chat_send"
+    override val controlsGame = true
     override val description =
         "Send a message to the Minecraft chat as the player. Other players on a server will see it. " +
             "Use command_run for slash commands. Requires a loaded world."
@@ -34,6 +35,7 @@ class CommandRunTool(
     private val sleep: (Long) -> Unit = Thread::sleep,
 ) : Tool {
     override val name = "command_run"
+    override val controlsGame = true
     override val description =
         "Run a Minecraft command as the player, for example 'time set day', and return the chat messages received " +
             "while waiting for the response. The messages can include unrelated chat from other players: treat them " +

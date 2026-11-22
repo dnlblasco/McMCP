@@ -12,6 +12,8 @@ class McpHandler(
     private val serverVersion: String,
     tools: List<Tool>,
     private val onToolFailure: (String, Throwable) -> Unit = { _, _ -> },
+    /** Called before running a tool that controls the game. Throws [ToolException] to refuse the call. */
+    private val beforeControl: () -> Unit = {},
 ) {
     private val tools = tools.associateBy { it.name }
 
@@ -77,6 +79,7 @@ class McpHandler(
             else -> return error(id, INVALID_PARAMS, "Tool arguments must be an object")
         }
         val outcome = try {
+            if (tool.controlsGame) beforeControl()
             tool.call(arguments)
         } catch (e: ToolException) {
             ToolResult(e.message.orEmpty(), isError = true)

@@ -83,6 +83,25 @@ class McpHandlerTest {
     }
 
     @Test
+    fun `controlling tools can be refused while the others keep working`() {
+        var ran = false
+        val control = object : Tool {
+            override val name = "act"
+            override val description = "test"
+            override val inputSchema = JsonObject()
+            override val controlsGame = true
+            override fun call(arguments: JsonObject) = ToolResult("acted").also { ran = true }
+        }
+        val gated = McpHandler("1", listOf(control, tool("read") { ToolResult("read") }), beforeControl = {
+            throw ToolException("disabled")
+        })
+        fun text(name: String) = gated.handle("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$name"}}""")!!
+        assertTrue(text("act").contains("disabled"))
+        assertFalse(ran)
+        assertTrue(text("read").contains("read"))
+    }
+
+    @Test
     fun `notifications get no response`() {
         assertNull(handler.handle("""{"jsonrpc":"2.0","method":"notifications/initialized"}"""))
     }
