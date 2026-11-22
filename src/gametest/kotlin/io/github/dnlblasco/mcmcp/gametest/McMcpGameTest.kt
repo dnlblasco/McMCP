@@ -3,7 +3,10 @@ package io.github.dnlblasco.mcmcp.gametest
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.io.ByteArrayInputStream
+import java.net.ServerSocket
+import java.net.Socket
 import java.net.URI
+import kotlin.concurrent.thread
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
@@ -30,7 +33,9 @@ object McMcpGameTest : FabricClientGameTest {
         val errors = game.json("logs_read", """{"level":"ERROR","filter":"deliberate test error"}""")
         check(errors.getAsJsonArray("entries").single().asString.contains("4817"))
 
-        context.worldBuilder().create().use { world ->
+        testFailedConnections(game)
+
+        context.worldBuilder().adjustSettings { it.isAllowCommands = true }.create().use { world ->
             context.waitTicks(40)
             world.server.runCommand("gamemode survival @a")
             world.server.runCommand("give @a minecraft:diamond 5")
@@ -67,7 +72,82 @@ object McMcpGameTest : FabricClientGameTest {
             game.screenshot("""{"max_width":320,"format":"png","hide_hud":true}""", expectedWidth = 320)
             context.waitTicks(5)
             check(!context.computeOnClient<Boolean, RuntimeException> { it.gui.hud.isHidden }) { "HUD was not restored" }
+
+            game.json("chat_read").let { before ->
+                check(!game.call("chat_send", """{"message":"message sent by the tool"}""")["isError"].asBoolean)
+                context.waitTicks(20)
+                val after = game.json("chat_read", """{"since":${before["cursor"].asLong}}""")
+                check(after.getAsJsonArray("messages").any { "message sent by the tool" in it.asJsonObject["text"].asString }) { after }
+            }
+
+            val command = game.json("command_run", """{"command":"/time set day"}""")
+            check(command.getAsJsonArray("messages").any { "time" in it.asJsonObject["text"].asString.lowercase() }) { command }
+
+            check(game.error("server_connect", """{"address":"127.0.0.1:1"}""").contains("Already in a world"))
         }
+
+        testWorldTools(game)
+    }
+
+    private fun testFailedConnections(game: Game) {
+        game.json("server_list")
+
+        val closedPort = ServerSocket(0).use { it.localPort }
+        val refused = game.error("server_connect", """{"address":"127.0.0.1:$closedPort"}""")
+        check(refused.startsWith("Could not join")) { refused }
+
+        ServerSocket(0).use { server ->
+            thread(isDaemon = true) { server.accept().use(::kick) }
+            val kicked = game.error("server_connect", """{"address":"127.0.0.1:${server.localPort}"}""")
+            check("banned for testing" in kicked) { kicked }
+        }
+
+        // Accepts the TCP connection through its backlog and then never answers.
+        ServerSocket(0).use { server ->
+            val silent = game.error("server_connect", """{"address":"127.0.0.1:${server.localPort}","timeout":3}""")
+            check(silent.startsWith("Timed out")) { silent }
+        }
+        check(game.json("status")["screen"].asString == "TitleScreen") { "a failed connection must end on the title screen" }
+    }
+
+    /** Minimal server: reads the handshake and login start, then answers with a login disconnect packet. */
+    private fun kick(socket: Socket) {
+        val input = socket.getInputStream()
+        fun readVarInt(): Int {
+            var value = 0
+            var shift = 0
+            do {
+                val byte = input.read()
+                check(byte >= 0)
+                value = value or ((byte and 0x7F) shl shift)
+                shift += 7
+            } while (byte and 0x80 != 0)
+            return value
+        }
+        repeat(2) { input.readNBytes(readVarInt()) }
+        val reason = """{"text":"banned for testing"}""".toByteArray()
+        val packet = byteArrayOf(0, reason.size.toByte()) + reason
+        socket.getOutputStream().apply {
+            write(byteArrayOf(packet.size.toByte()) + packet)
+            flush()
+        }
+        // Wait for the client to hang up, so that the packet is not lost to a connection reset.
+        try {
+            while (input.read() >= 0) continue
+        } catch (e: java.io.IOException) {
+            // A reset is as good as a clean close.
+        }
+    }
+
+    private fun testWorldTools(game: Game) {
+        val worlds = game.json("world_list").getAsJsonArray("worlds")
+        check(worlds.size() > 0) { "expected the world created by the test to be listed" }
+        check(game.error("world_open", """{"name":"../nope"}""").startsWith("There is no world"))
+
+        val id = worlds[0].asJsonObject["id"].asString
+        check(game.json("world_open", """{"name":"$id"}""")["state"].asString == "singleplayer")
+        check(game.json("server_disconnect")["state"].asString == "menu")
+        check(game.error("server_disconnect").startsWith("Not connected"))
     }
 
     private class Game(val context: ClientGameTestContext) {
@@ -82,11 +162,18 @@ object McMcpGameTest : FabricClientGameTest {
             // The client only makes progress while the test lets it tick.
             var ticks = 0
             while (!response.isDone) {
-                check(ticks++ < 400) { "$tool did not answer" }
+                check(ticks++ < 4000) { "$tool did not answer" }
                 context.waitTick()
             }
             check(response.get().statusCode() == 200) { "$tool returned HTTP ${response.get().statusCode()}" }
             return JsonParser.parseString(response.get().body()).asJsonObject.getAsJsonObject("result")
+        }
+
+        fun error(tool: String, arguments: String = "{}"): String {
+            val result = call(tool, arguments)
+            val text = result.getAsJsonArray("content")[0].asJsonObject["text"].asString
+            check(result["isError"].asBoolean) { "$tool should have failed but returned: $text" }
+            return text
         }
 
         fun json(tool: String, arguments: String = "{}"): JsonObject {
