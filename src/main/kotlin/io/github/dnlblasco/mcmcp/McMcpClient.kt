@@ -2,6 +2,7 @@ package io.github.dnlblasco.mcmcp
 
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
 import io.github.dnlblasco.mcmcp.game.ScreenCapture
+import io.github.dnlblasco.mcmcp.game.Session
 import io.github.dnlblasco.mcmcp.game.captureChat
 import io.github.dnlblasco.mcmcp.game.captureLogs
 import io.github.dnlblasco.mcmcp.game.runCommand
@@ -16,6 +17,7 @@ import io.github.dnlblasco.mcmcp.tools.LogsReadTool
 import io.github.dnlblasco.mcmcp.tools.RingBuffer
 import io.github.dnlblasco.mcmcp.tools.ScreenshotTool
 import io.github.dnlblasco.mcmcp.tools.queryTools
+import io.github.dnlblasco.mcmcp.tools.sessionTools
 import io.github.dnlblasco.mcmcp.transport.McpHttpServer
 import io.github.dnlblasco.mcmcp.transport.ServerConfig
 import net.fabricmc.api.ClientModInitializer
@@ -46,7 +48,7 @@ object McMcpClient : ClientModInitializer {
             val bridge = ClientBridge(client::execute)
             val handler = McpHandler(
                 serverVersion = loader.getModContainer(MOD_ID).get().metadata.version.friendlyString,
-                tools = queryTools(client, bridge) + listOf(
+                tools = queryTools(client, bridge) + sessionTools(Session(client, bridge)) + listOf(
                     LogsReadTool(logs) { listOf(client.user.accessToken, config.token) },
                     ChatReadTool(chat),
                     ChatSendTool { message -> bridge.call { sendChatMessage(client, message) } },

@@ -30,7 +30,7 @@ class McpHttpServer(
     fun start() {
         check(server == null) { "Server is already running" }
         val http = HttpServer.create(InetSocketAddress(InetAddress.getByName("127.0.0.1"), requestedPort), 0)
-        val pool = Executors.newFixedThreadPool(4) { task ->
+        val pool = Executors.newCachedThreadPool { task ->
             Thread(task, "McMCP-HTTP").apply { isDaemon = true }
         }
         http.executor = pool

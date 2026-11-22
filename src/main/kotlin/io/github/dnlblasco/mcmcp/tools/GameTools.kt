@@ -13,7 +13,8 @@ fun queryTools(client: Minecraft, bridge: ClientBridge): List<Tool> = listOf(
         "status",
         "Get the current state of the Minecraft client: whether it is in a menu, a singleplayer world or " +
             "a multiplayer server, the class name of the open screen (TitleScreen is the main menu, null means " +
-            "no screen is open), the loading overlay if any, FPS and game version.",
+            "no screen is open), why the last connection ended if a disconnect screen is showing, the loading overlay " +
+            "if any, FPS and game version.",
         bridge,
     ) { readGameStatus(client) },
     QueryTool(
