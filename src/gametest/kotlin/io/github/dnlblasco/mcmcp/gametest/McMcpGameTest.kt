@@ -16,6 +16,8 @@ import java.util.concurrent.CompletableFuture
 import javax.imageio.ImageIO
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import com.mojang.blaze3d.platform.InputConstants
 import net.fabricmc.loader.api.FabricLoader
 import org.slf4j.LoggerFactory
 
@@ -84,9 +86,72 @@ object McMcpGameTest : FabricClientGameTest {
             check(command.getAsJsonArray("messages").any { "time" in it.asJsonObject["text"].asString.lowercase() }) { command }
 
             check(game.error("server_connect", """{"address":"127.0.0.1:1"}""").contains("Already in a world"))
+
+            testInput(game, context, world)
         }
 
         testWorldTools(game)
+    }
+
+    private fun testInput(game: Game, context: ClientGameTestContext, world: TestSingleplayerContext) {
+        listOf(
+            "kill @e[type=minecraft:pig]",
+            "clear @a",
+            "effect clear @a",
+            "fill -6 199 -6 6 199 12 minecraft:stone",
+            "fill -6 200 -6 6 205 12 minecraft:air",
+            "setblock 0 201 7 minecraft:dirt",
+            "tp @a 0.5 200 0.5 0 0",
+        ).forEach(world.server::runCommand)
+        context.waitTicks(40)
+
+        fun JsonObject.z(key: String) = getAsJsonObject(key)["z"].asDouble
+
+        val walk = game.json("move", """{"direction":"forward","duration_ms":750}""")
+        check(walk.z("to") - walk.z("from") > 1.5) { walk }
+        check(walk.z("to") < 7) { walk }
+
+        val aim = game.json("look_at", """{"x":0.5,"y":201.5,"z":7.5}""")
+        check(aim.getAsJsonObject("target")["id"]?.asString == "minecraft:dirt") { aim }
+
+        val mined = game.json("click", """{"button":"left","hold_ms":8000}""")
+        check(mined["block_broken"].asBoolean) { mined }
+
+        val turned = game.json("look", """{"yaw":180,"pitch":0}""")
+        check(turned["yaw"].asFloat == 180f) { turned }
+
+        world.server.runCommand("item replace entity @a hotbar.3 with minecraft:apple 2")
+        context.waitTicks(10)
+        val held = game.json("hotbar_select", """{"slot":3}""")
+        check(held["count"].asInt == 2) { held }
+
+        // A running action can be cancelled from another request.
+        val long = game.send("move", """{"direction":"left","duration_ms":10000,"sneak":true}""")
+        context.waitTicks(30)
+        check(game.error("look", """{"yaw":0,"pitch":0}""").startsWith("Another action is still running"))
+        check(game.json("release_all")["cancelled_action"].asBoolean)
+        check(game.await("move", long).toString().contains("Cancelled by release_all"))
+        check(context.computeOnClient<Boolean, RuntimeException> { !it.options.keyLeft.isDown && !it.options.keyShift.isDown }) { "keys were left pressed" }
+
+        // The panic key stops the running action and blocks new ones, but not observation.
+        val interrupted = game.send("move", """{"direction":"right","duration_ms":10000,"sneak":true}""")
+        context.waitTicks(30)
+        context.input.pressKey(InputConstants.KEY_F10)
+        context.waitTicks(5)
+        check(game.await("move", interrupted).toString().contains("panic key"))
+        check(game.error("move", """{"direction":"back","duration_ms":100}""").contains("disabled remote control"))
+        check(game.error("chat_send", """{"message":"nope"}""").contains("disabled remote control"))
+        check(!game.json("status")["control_enabled"].asBoolean)
+        game.json("player_get")
+        context.input.pressKey(InputConstants.KEY_F10)
+        context.waitTicks(5)
+        check(game.json("status")["control_enabled"].asBoolean)
+
+        val pressed = game.json("key_press", """{"action":"key.inventory"}""")
+        check(pressed["screen"].asString == "InventoryScreen") { pressed }
+        check(game.error("click", """{"button":"left"}""").startsWith("A screen is open"))
+        context.runOnClient<RuntimeException> { it.gui.setScreen(null) }
+        context.waitTicks(5)
     }
 
     private fun testFailedConnections(game: Game) {
@@ -151,14 +216,19 @@ object McMcpGameTest : FabricClientGameTest {
     }
 
     private class Game(val context: ClientGameTestContext) {
-        fun call(tool: String, arguments: String = "{}"): JsonObject {
+        fun call(tool: String, arguments: String = "{}") = await(tool, send(tool, arguments))
+
+        fun send(tool: String, arguments: String): CompletableFuture<HttpResponse<String>> {
             val request = HttpRequest.newBuilder(URI("http://127.0.0.1:25599/mcp"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(
                     """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$tool","arguments":$arguments}}""",
                 ))
                 .build()
-            val response: CompletableFuture<HttpResponse<String>> = http.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+            return http.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        }
+
+        fun await(tool: String, response: CompletableFuture<HttpResponse<String>>): JsonObject {
             // The client only makes progress while the test lets it tick.
             var ticks = 0
             while (!response.isDone) {
