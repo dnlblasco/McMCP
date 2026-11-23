@@ -21,6 +21,8 @@ import io.github.dnlblasco.mcmcp.tools.ChatSendTool
 import io.github.dnlblasco.mcmcp.tools.CommandRunTool
 import io.github.dnlblasco.mcmcp.tools.LogEntry
 import io.github.dnlblasco.mcmcp.tools.LogsReadTool
+import io.github.dnlblasco.mcmcp.tools.Camera
+import io.github.dnlblasco.mcmcp.tools.PanoramaTool
 import io.github.dnlblasco.mcmcp.tools.RingBuffer
 import io.github.dnlblasco.mcmcp.tools.ScreenshotTool
 import io.github.dnlblasco.mcmcp.tools.queryTools
@@ -56,16 +58,27 @@ object McMcpClient : ClientModInitializer {
             val loader = FabricLoader.getInstance()
             val config = ServerConfig.loadOrCreate(loader.configDir.resolve("$MOD_ID.json"))
             val bridge = ClientBridge(client::execute)
+            val input = InputController(client, bridge, scheduler)
+            val capture = ScreenCapture(client, bridge)
+            val camera = object : Camera {
+                override fun rotation() = input.rotation()
+                override fun turn(yaw: Double, pitch: Double) {
+                    input.look(yaw, pitch, relative = false)
+                }
+
+                override fun capture() = capture.capture(hideHud = true)
+            }
             val handler = McpHandler(
                 serverVersion = loader.getModContainer(MOD_ID).get().metadata.version.friendlyString,
                 tools = queryTools(client, bridge) + sessionTools(Session(client, bridge)) +
-                    inputTools(InputController(client, bridge, scheduler)) +
+                    inputTools(input) +
                     screenTools(ScreenController(client, bridge)) + listOf(
                     LogsReadTool(logs) { listOf(client.user.accessToken, config.token) },
                     ChatReadTool(chat),
                     ChatSendTool { message -> bridge.call { sendChatMessage(client, message) } },
                     CommandRunTool(chat, { command -> bridge.call { runCommand(client, command) } }),
-                    ScreenshotTool(ScreenCapture(client, bridge)::capture),
+                    ScreenshotTool(capture::capture),
+                    PanoramaTool(camera),
                 ),
                 onToolFailure = { name, e -> logger.error("Tool {} failed", name, e) },
                 beforeControl = {

@@ -90,6 +90,17 @@ object McMcpGameTest : FabricClientGameTest {
 
             testInput(game, context, world)
             testContainers(game, context, world)
+
+            game.json("look", """{"yaw":33,"pitch":7}""")
+            val panorama = game.call("panorama", """{"views":4}""")
+            check(!panorama["isError"].asBoolean) { panorama }
+            check(panorama.getAsJsonArray("content")[1].asJsonObject["type"].asString == "image")
+            check(game.json("player_get")["yaw"].asFloat == 33f) { "panorama did not restore the camera" }
+
+            val menu = game.json("key_press", """{"key":"key.keyboard.escape"}""")
+            check(menu["screen"].asString == "PauseScreen") { menu }
+            context.runOnClient<RuntimeException> { it.gui.setScreen(null) }
+            context.waitTicks(5)
         }
 
         testWorldTools(game)

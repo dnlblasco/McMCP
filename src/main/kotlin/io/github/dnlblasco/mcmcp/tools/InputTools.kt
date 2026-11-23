@@ -110,7 +110,8 @@ fun inputTools(input: InputController): List<Tool> = listOf(
     InputTool(
         "key_press",
         "Press a key that is bound to a game action, optionally holding it. Pass either the action or the key. " +
-            "Only works while no menu is open.",
+            "Only works while no menu is open. The key key.keyboard.escape opens the game menu, which also pauses " +
+            "singleplayer worlds: useful to stop time while thinking. Close it with screen_close.",
         schema {
             property("action", "string", "Key mapping id, for example key.jump, key.drop or key.inventory.")
             property("key", "string", "Physical key id, for example key.keyboard.e or key.keyboard.space.")

@@ -115,7 +115,23 @@ class InputController(
         }
     }
 
-    fun pressKey(action: String?, keyName: String?, holdMs: Int): JsonObject = run {
+    fun pressKey(action: String?, keyName: String?, holdMs: Int): JsonObject =
+        if (action == null && keyName == ESCAPE_KEY) openGameMenu() else pressBoundKey(action, keyName, holdMs)
+
+    /** Escape is handled by the game itself and has no key mapping. */
+    private fun openGameMenu(): JsonObject = bridge.call {
+        requirePlayer()
+        requireNoScreen()
+        client.gui.setPauseScreen(false, false)
+        JsonObject().apply { addProperty("screen", client.gui.screen()?.javaClass?.simpleName) }
+    }
+
+    fun rotation(): Pair<Double, Double> = bridge.call {
+        val player = requirePlayer()
+        player.yRot.toDouble() to player.xRot.toDouble()
+    }
+
+    private fun pressBoundKey(action: String?, keyName: String?, holdMs: Int): JsonObject = run {
         val key = when {
             action != null && keyName == null -> boundKey(
                 client.options.keyMappings.find { it.name == action }
@@ -280,6 +296,7 @@ class InputController(
     }
 
     private companion object {
+        const val ESCAPE_KEY = "key.keyboard.escape"
         val MAX_ACTION_TIME: Duration = Duration.ofSeconds(45)
     }
 }
