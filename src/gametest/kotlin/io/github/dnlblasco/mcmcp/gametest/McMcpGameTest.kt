@@ -35,6 +35,7 @@ object McMcpGameTest : FabricClientGameTest {
         val errors = game.json("logs_read", """{"level":"ERROR","filter":"deliberate test error"}""")
         check(errors.getAsJsonArray("entries").single().asString.contains("4817"))
 
+        testMenus(game)
         testFailedConnections(game)
 
         context.worldBuilder().adjustSettings { it.isAllowCommands = true }.create().use { world ->
@@ -88,6 +89,7 @@ object McMcpGameTest : FabricClientGameTest {
             check(game.error("server_connect", """{"address":"127.0.0.1:1"}""").contains("Already in a world"))
 
             testInput(game, context, world)
+            testContainers(game, context, world)
         }
 
         testWorldTools(game)
@@ -152,6 +154,80 @@ object McMcpGameTest : FabricClientGameTest {
         check(game.error("click", """{"button":"left"}""").startsWith("A screen is open"))
         context.runOnClient<RuntimeException> { it.gui.setScreen(null) }
         context.waitTicks(5)
+    }
+
+    private fun JsonObject.widgets() = getAsJsonArray("widgets").map { it.asJsonObject }
+
+    private fun testMenus(game: Game) {
+        val title = game.json("screen_get")
+        check(title["screen"].asString == "TitleScreen") { title }
+        val singleplayer = title.widgets().first { it["text"]?.asString == "Singleplayer" }["id"].asInt
+
+        var screen = game.json("screen_click", """{"widget_id":$singleplayer}""")
+        check(screen["screen"].asString != "TitleScreen") { screen }
+        check(game.error("screen_click", """{"widget_id":$singleplayer}""").contains("no longer exists"))
+
+        val field = screen.widgets().first { it.has("value") }["id"].asInt
+        screen = game.json("screen_type", """{"widget_id":$field,"text":"typed by the test"}""")
+        check(screen.widgets().first { it["id"].asInt == field }["value"].asString == "typed by the test") { screen }
+
+        game.json("screen_scroll", """{"amount":-1}""")
+        repeat(4) {
+            if (screen["screen"].asString != "TitleScreen") screen = game.json("screen_close")
+        }
+        check(screen["screen"].asString == "TitleScreen") { screen }
+    }
+
+    private fun testContainers(game: Game, context: ClientGameTestContext, world: TestSingleplayerContext) {
+        listOf(
+            "clear @a",
+            "kill @e[type=minecraft:item]",
+            "setblock 0 200 3 minecraft:chest",
+            "give @a minecraft:diamond 5",
+            "tp @a 0.5 200 0.5 0 0",
+        ).forEach(world.server::runCommand)
+        context.waitTicks(40)
+
+        game.json("hotbar_select", """{"slot":8}""")
+        game.json("look_at", """{"x":0.5,"y":200.5,"z":3.5}""")
+        game.json("click", """{"button":"right"}""")
+
+        fun JsonObject.slots() = getAsJsonObject("container").getAsJsonArray("slots").map { it.asJsonObject }
+
+        var screen = game.json("screen_get")
+        check(screen["screen"].asString == "ContainerScreen") { screen }
+        val diamonds = screen.slots().first { it["id"].asString == "minecraft:diamond" }
+        check(diamonds["owner"].asString == "player") { screen }
+
+        screen = game.json("slot_click", """{"slot":${diamonds["slot"].asInt},"mode":"quick_move"}""")
+        check(screen.slots().single { it["id"].asString == "minecraft:diamond" }["owner"].asString == "container") { screen }
+        val verified = game.json("command_run", """{"command":"execute if items block 0 200 3 container.* minecraft:diamond"}""")
+        check("Test passed" in verified.toString()) { verified }
+
+        check(game.error("slot_click", """{"slot":900}""").contains("does not exist"))
+        check(game.json("screen_close")["screen"].isJsonNull)
+        check(game.error("screen_close") == "No screen is open.")
+
+        // Crafting in the 2x2 grid of the inventory: one log becomes planks.
+        world.server.runCommand("give @a minecraft:acacia_log 1")
+        context.waitTicks(10)
+        game.json("key_press", """{"action":"key.inventory"}""")
+        screen = game.json("screen_get")
+        val log = screen.slots().first { it["id"].asString == "minecraft:acacia_log" }["slot"].asInt
+        game.json("slot_click", """{"slot":$log}""")
+        screen = game.json("slot_click", """{"slot":1}""")
+        check(screen.slots().any { it["slot"].asInt == 0 && it["id"].asString == "minecraft:acacia_planks" }) { screen }
+        screen = game.json("slot_click", """{"slot":0,"mode":"quick_move"}""")
+        check(screen.slots().any { it["id"].asString == "minecraft:acacia_planks" && it["count"].asInt == 4 && it["slot"].asInt >= 9 }) { screen }
+        game.json("screen_close")
+
+        // Submitting a text field: Enter in the chat box sends the message.
+        val before = game.json("chat_read")["cursor"].asLong
+        game.json("key_press", """{"action":"key.chat"}""")
+        game.json("screen_type", """{"text":"submitted by the test","submit":true}""")
+        context.waitTicks(20)
+        val sent = game.json("chat_read", """{"since":$before}""")
+        check("submitted by the test" in sent.toString()) { sent }
     }
 
     private fun testFailedConnections(game: Game) {
