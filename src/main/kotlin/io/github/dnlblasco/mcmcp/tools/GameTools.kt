@@ -1,7 +1,9 @@
 package io.github.dnlblasco.mcmcp.tools
 
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
+import io.github.dnlblasco.mcmcp.game.findBlocks
 import io.github.dnlblasco.mcmcp.game.readGameStatus
+import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.game.readInventory
 import io.github.dnlblasco.mcmcp.game.readPlayer
 import io.github.dnlblasco.mcmcp.game.readSurroundings
@@ -38,4 +40,25 @@ fun queryTools(client: Minecraft, bridge: ClientBridge): List<Tool> = listOf(
         bridge,
         schema { property("radius", "integer", "Search radius for entities, in blocks (default 16).", 1..128) },
     ) { arguments -> readSurroundings(client, arguments.int("radius", 16, 1..128)) },
+    QueryTool(
+        "find_blocks",
+        "Find the nearest blocks of a kind around the player, in every direction, with their coordinates. Use it to " +
+            "locate trees, ores, water, chests and so on instead of searching with look, then walk there with goto. " +
+            "By default only blocks with a clear line of sight from the player's eyes are returned. Requires a loaded world.",
+        bridge,
+        schema(required = listOf("block")) {
+            property("block", "string", "A block id such as minecraft:acacia_log, or a tag such as #minecraft:logs.")
+            property("radius", "integer", "Search radius in blocks (default 32).", 1..64)
+            property("limit", "integer", "Maximum number of blocks to return (default 10).", 1..100)
+            property("visible_only", "boolean", "Only blocks the player could see (default true). Disabling it reveals hidden blocks, like an x-ray: only do so if the player asks for it.")
+        },
+    ) { arguments ->
+        findBlocks(
+            client,
+            arguments.string("block") ?: throw ToolException("'block' is required"),
+            arguments.int("radius", 32, 1..64),
+            arguments.int("limit", 10, 1..100),
+            arguments.boolean("visible_only", true),
+        )
+    },
 )

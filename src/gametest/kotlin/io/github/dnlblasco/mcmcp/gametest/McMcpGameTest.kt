@@ -91,6 +91,7 @@ object McMcpGameTest : FabricClientGameTest {
             testInput(game, context, world)
             testContainers(game, context, world)
             testNavigation(game, context, world)
+            testFindBlocks(game, context, world)
 
             game.json("look", """{"yaw":33,"pitch":7}""")
             val panorama = game.call("panorama", """{"views":4}""")
@@ -190,6 +191,28 @@ object McMcpGameTest : FabricClientGameTest {
         val unreachable = game.json("goto", """{"x":0,"y":240,"z":0,"timeout":60}""")
         check(!unreachable["arrived"].asBoolean) { unreachable }
         check(context.computeOnClient<Boolean, RuntimeException> { !it.options.keyUp.isDown && !it.options.keyJump.isDown }) { "keys were left pressed" }
+    }
+
+    private fun testFindBlocks(game: Game, context: ClientGameTestContext, world: TestSingleplayerContext) {
+        listOf(
+            "fill -12 239 -12 12 239 12 minecraft:stone",
+            "fill -12 240 -12 12 246 12 minecraft:air",
+            "setblock 5 240 0 minecraft:gold_block",
+            // Completely buried.
+            "fill -7 240 -1 -5 242 1 minecraft:stone",
+            "setblock -6 241 0 minecraft:diamond_ore",
+            "tp @a 0.5 240 0.5 0 0",
+        ).forEach(world.server::runCommand)
+        context.waitTicks(40)
+
+        fun find(arguments: String) = game.json("find_blocks", arguments).getAsJsonArray("blocks").map { it.asJsonObject }
+
+        val gold = find("""{"block":"minecraft:gold_block","radius":16}""").single()
+        check(gold["x"].asInt == 5 && gold["y"].asInt == 240 && gold["z"].asInt == 0) { gold }
+        check(find("""{"block":"minecraft:diamond_ore","radius":16}""").isEmpty()) { "a buried block must not be visible" }
+        check(find("""{"block":"minecraft:diamond_ore","radius":16,"visible_only":false}""").single()["x"].asInt == -6)
+        check(find("""{"block":"#minecraft:diamond_ores","radius":16,"visible_only":false}""").size == 1)
+        check(game.error("find_blocks", """{"block":"minecraft:not_a_block"}""").startsWith("There is no block"))
     }
 
     private fun JsonObject.widgets() = getAsJsonArray("widgets").map { it.asJsonObject }
