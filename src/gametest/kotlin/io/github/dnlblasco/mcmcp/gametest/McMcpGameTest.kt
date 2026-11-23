@@ -90,6 +90,7 @@ object McMcpGameTest : FabricClientGameTest {
 
             testInput(game, context, world)
             testContainers(game, context, world)
+            testNavigation(game, context, world)
 
             game.json("look", """{"yaw":33,"pitch":7}""")
             val panorama = game.call("panorama", """{"views":4}""")
@@ -165,6 +166,30 @@ object McMcpGameTest : FabricClientGameTest {
         check(game.error("click", """{"button":"left"}""").startsWith("A screen is open"))
         context.runOnClient<RuntimeException> { it.gui.setScreen(null) }
         context.waitTicks(5)
+    }
+
+    private fun testNavigation(game: Game, context: ClientGameTestContext, world: TestSingleplayerContext) {
+        listOf(
+            "fill -12 219 -12 12 219 24 minecraft:stone",
+            "fill -12 220 -12 12 226 24 minecraft:air",
+            // A wall with a gap at one end, and a two step climb behind it.
+            "fill -12 220 6 8 223 6 minecraft:stone",
+            "fill -12 220 12 12 220 24 minecraft:stone",
+            "fill -12 221 14 12 221 24 minecraft:stone",
+            "tp @a 0.5 220 0.5 0 0",
+        ).forEach(world.server::runCommand)
+        context.waitTicks(40)
+
+        val walked = game.json("goto", """{"x":0,"y":222,"z":18}""")
+        check(walked["arrived"].asBoolean) { walked }
+        val position = game.json("player_get").getAsJsonObject("position")
+        check(position["z"].asDouble in 18.0..19.0 && position["y"].asDouble == 222.0) { position }
+
+        world.server.runCommand("fill -12 219 -30 12 230 -24 minecraft:air")
+        world.server.runCommand("fill -1 225 -1 1 227 1 minecraft:air")
+        val unreachable = game.json("goto", """{"x":0,"y":240,"z":0,"timeout":60}""")
+        check(!unreachable["arrived"].asBoolean) { unreachable }
+        check(context.computeOnClient<Boolean, RuntimeException> { !it.options.keyUp.isDown && !it.options.keyJump.isDown }) { "keys were left pressed" }
     }
 
     private fun JsonObject.widgets() = getAsJsonArray("widgets").map { it.asJsonObject }

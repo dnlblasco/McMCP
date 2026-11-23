@@ -4,6 +4,8 @@ import io.github.dnlblasco.mcmcp.bridge.ClientBridge
 import io.github.dnlblasco.mcmcp.bridge.TaskScheduler
 import io.github.dnlblasco.mcmcp.game.ControlState
 import io.github.dnlblasco.mcmcp.game.InputController
+import io.github.dnlblasco.mcmcp.game.Navigator
+import io.github.dnlblasco.mcmcp.tools.GotoTool
 import io.github.dnlblasco.mcmcp.game.registerPanicKey
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.tools.inputTools
@@ -79,6 +81,7 @@ object McMcpClient : ClientModInitializer {
                     CommandRunTool(chat, { command -> bridge.call { runCommand(client, command) } }),
                     ScreenshotTool(capture::capture),
                     PanoramaTool(camera),
+                    GotoTool(Navigator(client, bridge, scheduler)::goTo),
                 ),
                 onToolFailure = { name, e -> logger.error("Tool {} failed", name, e) },
                 beforeControl = {
