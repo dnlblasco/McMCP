@@ -196,6 +196,7 @@ object McMcpGameTest : FabricClientGameTest {
 
         var screen = game.json("screen_get")
         check(screen["screen"].asString == "ContainerScreen") { screen }
+        check(screen.widgets().none { it["type"].asString == "SlotWidget" }) { screen }
         val diamonds = screen.slots().first { it["id"].asString == "minecraft:diamond" }
         check(diamonds["owner"].asString == "player") { screen }
 

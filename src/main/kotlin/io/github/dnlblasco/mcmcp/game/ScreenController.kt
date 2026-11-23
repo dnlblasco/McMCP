@@ -132,7 +132,7 @@ class ScreenController(private val client: Minecraft, private val bridge: Client
         addProperty("height", screen.height)
         addProperty("gui_scale", client.window.guiScale)
         add("widgets", JsonArray().apply {
-            elements(screen).forEach { element ->
+            elements(screen).filterNot(::isSlotWidget).forEach { element ->
                 add(JsonObject().apply {
                     addProperty("id", ids.getOrPut(element) { nextId++ })
                     addProperty("type", element.javaClass.simpleName.ifEmpty { element.javaClass.name.substringAfterLast('.') })
@@ -159,6 +159,9 @@ class ScreenController(private val client: Minecraft, private val bridge: Client
         })
         if (screen is AbstractContainerScreen<*>) add("container", describeContainer(screen))
     }
+
+    /** Item slots are reported in the container section, so their widgets would only be noise. */
+    private fun isSlotWidget(element: GuiEventListener) = element.javaClass.simpleName.let { it == "SlotWidget" || it == "SlotGroup" }
 
     private fun describeContainer(screen: AbstractContainerScreen<*>) = JsonObject().apply {
         val menu = screen.menu
