@@ -213,6 +213,12 @@ object McMcpGameTest : FabricClientGameTest {
         check(find("""{"block":"minecraft:diamond_ore","radius":16,"visible_only":false}""").single()["x"].asInt == -6)
         check(find("""{"block":"#minecraft:diamond_ores","radius":16,"visible_only":false}""").size == 1)
         check(game.error("find_blocks", """{"block":"minecraft:not_a_block"}""").startsWith("There is no block"))
+
+        val map = game.call("map", """{"radius":32}""")
+        check(!map["isError"].asBoolean) { map }
+        val png = Base64.getDecoder().decode(map.getAsJsonArray("content")[1].asJsonObject["data"].asString)
+        check(ImageIO.read(ByteArrayInputStream(png)).width > 500)
+        Files.write(FabricLoader.getInstance().gameDir.resolve("map.png"), png)
     }
 
     private fun JsonObject.widgets() = getAsJsonArray("widgets").map { it.asJsonObject }
