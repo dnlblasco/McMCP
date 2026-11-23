@@ -8,6 +8,7 @@ import io.github.dnlblasco.mcmcp.game.registerPanicKey
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.tools.inputTools
 import io.github.dnlblasco.mcmcp.game.ScreenCapture
+import io.github.dnlblasco.mcmcp.game.ScreenController
 import io.github.dnlblasco.mcmcp.game.Session
 import io.github.dnlblasco.mcmcp.game.captureChat
 import io.github.dnlblasco.mcmcp.game.captureLogs
@@ -23,6 +24,7 @@ import io.github.dnlblasco.mcmcp.tools.LogsReadTool
 import io.github.dnlblasco.mcmcp.tools.RingBuffer
 import io.github.dnlblasco.mcmcp.tools.ScreenshotTool
 import io.github.dnlblasco.mcmcp.tools.queryTools
+import io.github.dnlblasco.mcmcp.tools.screenTools
 import io.github.dnlblasco.mcmcp.tools.sessionTools
 import io.github.dnlblasco.mcmcp.transport.McpHttpServer
 import io.github.dnlblasco.mcmcp.transport.ServerConfig
@@ -57,7 +59,8 @@ object McMcpClient : ClientModInitializer {
             val handler = McpHandler(
                 serverVersion = loader.getModContainer(MOD_ID).get().metadata.version.friendlyString,
                 tools = queryTools(client, bridge) + sessionTools(Session(client, bridge)) +
-                    inputTools(InputController(client, bridge, scheduler)) + listOf(
+                    inputTools(InputController(client, bridge, scheduler)) +
+                    screenTools(ScreenController(client, bridge)) + listOf(
                     LogsReadTool(logs) { listOf(client.user.accessToken, config.token) },
                     ChatReadTool(chat),
                     ChatSendTool { message -> bridge.call { sendChatMessage(client, message) } },

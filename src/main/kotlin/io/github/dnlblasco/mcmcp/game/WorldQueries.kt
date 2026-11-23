@@ -58,7 +58,7 @@ fun readPlayer(client: Minecraft): JsonObject {
     }
 }
 
-private fun describeStack(stack: ItemStack) = JsonObject().apply {
+internal fun describeStack(stack: ItemStack) = JsonObject().apply {
     addProperty("id", BuiltInRegistries.ITEM.getKey(stack.item).toString())
     addProperty("name", stack.hoverName.string)
     addProperty("count", stack.count)
