@@ -5,6 +5,8 @@ import io.github.dnlblasco.mcmcp.bridge.TaskScheduler
 import io.github.dnlblasco.mcmcp.game.ControlState
 import io.github.dnlblasco.mcmcp.game.InputController
 import io.github.dnlblasco.mcmcp.game.Navigator
+import io.github.dnlblasco.mcmcp.game.SettingsController
+import io.github.dnlblasco.mcmcp.tools.settingsTools
 import io.github.dnlblasco.mcmcp.game.OffscreenCamera
 import io.github.dnlblasco.mcmcp.game.readTerrain
 import io.github.dnlblasco.mcmcp.tools.MapTool
@@ -68,7 +70,8 @@ object McMcpClient : ClientModInitializer {
                 serverVersion = loader.getModContainer(MOD_ID).get().metadata.version.friendlyString,
                 tools = queryTools(client, bridge) + sessionTools(Session(client, bridge)) +
                     inputTools(input) +
-                    screenTools(ScreenController(client, bridge)) + listOf(
+                    screenTools(ScreenController(client, bridge)) +
+                    settingsTools(SettingsController(client), bridge) + listOf(
                     LogsReadTool(logs) { listOf(client.user.accessToken, config.token) },
                     ChatReadTool(chat),
                     ChatSendTool { message -> bridge.call { sendChatMessage(client, message) } },

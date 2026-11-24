@@ -36,6 +36,7 @@ object McMcpGameTest : FabricClientGameTest {
         check(errors.getAsJsonArray("entries").single().asString.contains("4817"))
 
         testMenus(game)
+        testSettings(game, context)
         testFailedConnections(game)
 
         context.worldBuilder().adjustSettings { it.isAllowCommands = true }.create().use { world ->
@@ -251,6 +252,41 @@ object McMcpGameTest : FabricClientGameTest {
         check(!raised["isError"].asBoolean) { raised }
         Files.write(FabricLoader.getInstance().gameDir.resolve("panorama-raised.jpg"),
             Base64.getDecoder().decode(raised.getAsJsonArray("content")[1].asJsonObject["data"].asString))
+    }
+
+    private fun testSettings(game: Game, context: ClientGameTestContext) {
+        fun value(name: String) = game.json("settings_get", """{"name":"$name"}""")["value"]
+
+        val original = value("renderDistance").asInt
+        val target = if (original == 7) 9 else 7
+        val changed = game.json("settings_set", """{"name":"renderDistance","value":$target}""")
+        check(changed["previous"].asInt == original && changed["value"].asInt == target) { changed }
+        check(context.computeOnClient<Int, RuntimeException> { it.options.renderDistance().get() } == target)
+        val saved = Files.readAllLines(FabricLoader.getInstance().gameDir.resolve("options.txt"))
+        check("renderDistance:$target" in saved) { "renderDistance was not saved" }
+
+        check(game.error("settings_set", """{"name":"renderDistance","value":9999}""").contains("not a valid value"))
+        check(game.error("settings_set", """{"name":"renderDistance","value":"far"}""").contains("not a valid value"))
+        check(value("renderDistance").asInt == target) { "an invalid value must not change the setting" }
+        game.json("settings_set", """{"name":"renderDistance","value":$original}""")
+
+        game.json("settings_set", """{"name":"bobView","value":false}""")
+        check(!value("bobView").asBoolean)
+        game.json("settings_set", """{"name":"bobView","value":true}""")
+
+        check(game.json("settings_list", """{"filter":"soundVolume"}""").getAsJsonObject("settings").has("soundVolume.master"))
+        check(game.error("settings_get", """{"name":"render"}""").contains("Did you mean"))
+        check(game.error("settings_set", """{"name":"telemetryOptInExtra","value":true}""").contains("only the player"))
+
+        fun jumpKey() = game.json("keybinds_list").getAsJsonArray("keybinds").map { it.asJsonObject }
+            .single { it["action"].asString == "key.jump" }["key"].asString
+        game.json("keybinds_set", """{"action":"key.jump","key":"key.keyboard.j"}""")
+        check(jumpKey() == "key.keyboard.j")
+        game.json("keybinds_set", """{"action":"key.jump","key":"default"}""")
+        check(jumpKey() == "key.keyboard.space")
+        check(game.error("keybinds_set", """{"action":"key.jump","key":"key.keyboard.f10"}""").contains("reserved"))
+        check(game.error("keybinds_set", """{"action":"key.mcmcp.panic","key":"unbound"}""").contains("only they can rebind"))
+        check(game.error("keybinds_set", """{"action":"key.jump","key":"nonsense"}""").startsWith("Unknown key"))
     }
 
     private fun JsonObject.widgets() = getAsJsonArray("widgets").map { it.asJsonObject }
