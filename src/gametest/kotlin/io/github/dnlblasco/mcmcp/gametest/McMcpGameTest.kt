@@ -19,6 +19,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import com.mojang.blaze3d.platform.InputConstants
 import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screens.options.OptionsScreen
 import org.slf4j.LoggerFactory
 
 /** End to end tests: calls every tool over HTTP against a real client. */
@@ -37,6 +39,7 @@ object McMcpGameTest : FabricClientGameTest {
 
         testMenus(game)
         testSettings(game, context)
+        testPermissions(game, context)
         testFailedConnections(game)
 
         context.worldBuilder().adjustSettings { it.isAllowCommands = true }.create().use { world ->
@@ -289,6 +292,55 @@ object McMcpGameTest : FabricClientGameTest {
         check(game.error("keybinds_set", """{"action":"key.jump","key":"nonsense"}""").startsWith("Unknown key"))
     }
 
+    private fun testPermissions(game: Game, context: ClientGameTestContext) {
+        check(game.error("status", """{"verbose":true}""") == "status has no argument 'verbose'. It takes no arguments.")
+
+        fun clickButton(text: String) {
+            context.clickScreenButton(text)
+            context.waitTicks(5)
+        }
+        fun openConfig() {
+            context.runOnClient<RuntimeException> {
+                it.gui.setScreen(OptionsScreen(it.gui.screen()!!, it.options))
+            }
+            context.waitTicks(5)
+            clickButton("McMCP...")
+        }
+        val title = context.computeOnClient<Screen, RuntimeException> { it.gui.screen()!! }
+
+        openConfig()
+        // The AI can neither read nor operate the screen that grants its permissions.
+        val described = game.json("screen_get")
+        check(described["screen"].asString == "McMcpConfigScreen" && !described.has("widgets")) { described }
+        check(game.error("screen_click", """{"x":100,"y":100}""").contains("only the player"))
+        check(game.error("screen_close").contains("only the player"))
+        context.takeScreenshot("mcmcp-config")
+
+        // The player switches to read-only.
+        clickButton("Read-only")
+        clickButton("Done")
+        check(game.error("move", """{"direction":"back","duration_ms":100}""").contains("'play' permission"))
+        check(game.error("chat_send", """{"message":"nope"}""").contains("'chat' permission"))
+        check(game.error("screen_close").contains("'menus' permission"))
+        game.json("status")
+
+        openConfig()
+        clickButton("Tools...")
+        context.takeScreenshot("mcmcp-tools")
+        clickButton("Back")
+        clickButton("Allow all")
+        clickButton("Done")
+
+        // With only settings switched off, the options menus cannot be used as a way around it.
+        game.json("screen_get")
+        game.withConfig(context, """"disabledCategories":["settings"]""") {
+            check(game.error("settings_set", """{"name":"bobView","value":false}""").contains("'settings' permission"))
+            check(game.error("screen_click", """{"x":100,"y":100}""").contains("'settings' permission"))
+        }
+        context.runOnClient<RuntimeException> { it.gui.setScreen(title) }
+        context.waitTicks(5)
+    }
+
     private fun JsonObject.widgets() = getAsJsonArray("widgets").map { it.asJsonObject }
 
     private fun testMenus(game: Game) {
@@ -426,6 +478,23 @@ object McMcpGameTest : FabricClientGameTest {
     }
 
     private class Game(val context: ClientGameTestContext) {
+        /** Runs [block] with some categories switched off through the config screen, then allows everything again. */
+        fun withConfig(context: ClientGameTestContext, description: String, block: () -> Unit) {
+            fun edit(vararg buttons: String) {
+                val back = context.computeOnClient<Screen, RuntimeException> { it.gui.screen()!! }
+                context.runOnClient<RuntimeException> { it.gui.setScreen(OptionsScreen(back, it.options)) }
+                context.waitTicks(5)
+                (listOf("McMCP...") + buttons + "Done").forEach {
+                    context.clickScreenButton(it)
+                    context.waitTicks(5)
+                }
+            }
+            check("settings" in description)
+            edit("Change settings")
+            block()
+            edit("Allow all")
+        }
+
         fun call(tool: String, arguments: String = "{}") = await(tool, send(tool, arguments))
 
         fun send(tool: String, arguments: String): CompletableFuture<HttpResponse<String>> {

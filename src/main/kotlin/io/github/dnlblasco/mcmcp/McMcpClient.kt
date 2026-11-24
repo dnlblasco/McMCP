@@ -36,6 +36,11 @@ import io.github.dnlblasco.mcmcp.tools.screenTools
 import io.github.dnlblasco.mcmcp.tools.sessionTools
 import io.github.dnlblasco.mcmcp.transport.McpHttpServer
 import io.github.dnlblasco.mcmcp.transport.ServerConfig
+import io.github.dnlblasco.mcmcp.game.ConfigAccess
+import io.github.dnlblasco.mcmcp.game.registerConfigButton
+import io.github.dnlblasco.mcmcp.protocol.Permissions
+import java.io.IOException
+import java.nio.file.Path
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.loader.api.FabricLoader
@@ -49,11 +54,19 @@ object McMcpClient : ClientModInitializer {
     private val chat = RingBuffer<ChatEntry>(1000)
     private val scheduler = TaskScheduler()
     private var server: McpHttpServer? = null
+    private var access: ConfigAccess? = null
+
+    @Volatile
+    private var config = ServerConfig(ServerConfig.DEFAULT_PORT, false, "")
+
+    @Volatile
+    private var permissions = Permissions()
 
     override fun onInitializeClient() {
         captureLogs(logs)
         captureChat(chat)
         registerPanicKey(scheduler)
+        registerConfigButton { access }
         ClientLifecycleEvents.CLIENT_STARTED.register(::start)
         ClientLifecycleEvents.CLIENT_STOPPING.register { stop() }
     }
@@ -62,7 +75,8 @@ object McMcpClient : ClientModInitializer {
         // A broken MCP server should never take the game down with it.
         try {
             val loader = FabricLoader.getInstance()
-            val config = ServerConfig.loadOrCreate(loader.configDir.resolve("$MOD_ID.json"))
+            val path = loader.configDir.resolve("$MOD_ID.json")
+            use(ServerConfig.loadOrCreate(path))
             val bridge = ClientBridge(client::execute)
             val input = InputController(client, bridge, scheduler)
             val capture = ScreenCapture(client, bridge)
@@ -70,7 +84,7 @@ object McMcpClient : ClientModInitializer {
                 serverVersion = loader.getModContainer(MOD_ID).get().metadata.version.friendlyString,
                 tools = queryTools(client, bridge) + sessionTools(Session(client, bridge)) +
                     inputTools(input) +
-                    screenTools(ScreenController(client, bridge)) +
+                    screenTools(ScreenController(client, bridge) { permissions }) +
                     settingsTools(SettingsController(client), bridge) + listOf(
                     LogsReadTool(logs) { listOf(client.user.accessToken, config.token) },
                     ChatReadTool(chat),
@@ -88,13 +102,52 @@ object McMcpClient : ClientModInitializer {
                     }
                     ControlState.touch()
                 },
+                denial = { permissions.denial(it) },
             )
-            server = McpHttpServer(config.port, config.token.takeIf { config.requireToken }, handler::handle).also {
-                it.start()
-                logger.info("MCP server listening on http://127.0.0.1:{}/mcp", it.port)
+            access = object : ConfigAccess {
+                override val current get() = config
+
+                override fun apply(config: ServerConfig) = applyConfig(config, path, handler)
             }
+            server = startServer(config, handler)
         } catch (e: Exception) {
             logger.error("Could not start the MCP server", e)
+        }
+    }
+
+    private fun use(newConfig: ServerConfig) {
+        config = newConfig
+        permissions = Permissions(newConfig.disabledCategories, newConfig.disabledTools)
+    }
+
+    private fun startServer(config: ServerConfig, handler: McpHandler) =
+        McpHttpServer(config.port, config.token.takeIf { config.requireToken }, handler::handle).also {
+            it.start()
+            logger.info("MCP server listening on http://127.0.0.1:{}/mcp", it.port)
+        }
+
+    private fun applyConfig(newConfig: ServerConfig, path: Path, handler: McpHandler): String? {
+        val old = config
+        val needsRestart = server == null || newConfig.port != old.port ||
+            newConfig.requireToken != old.requireToken || newConfig.token != old.token
+        if (needsRestart) {
+            server?.stop()
+            server = null
+            try {
+                server = startServer(newConfig, handler)
+            } catch (e: IOException) {
+                logger.warn("Could not listen on port {}", newConfig.port, e)
+                server = runCatching { startServer(old, handler) }.getOrNull()
+                return "Could not listen on port ${newConfig.port}. Is another program using it?"
+            }
+        }
+        use(newConfig)
+        return try {
+            newConfig.save(path)
+            null
+        } catch (e: IOException) {
+            logger.error("Could not save the McMCP config", e)
+            "Applied, but the settings could not be saved. Check the game log."
         }
     }
 

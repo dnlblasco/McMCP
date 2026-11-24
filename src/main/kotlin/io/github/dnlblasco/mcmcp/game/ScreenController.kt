@@ -4,6 +4,8 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.mojang.blaze3d.platform.InputConstants
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
+import io.github.dnlblasco.mcmcp.protocol.Category
+import io.github.dnlblasco.mcmcp.protocol.Permissions
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import java.time.Duration
 import java.util.WeakHashMap
@@ -17,6 +19,7 @@ import net.minecraft.client.gui.components.ObjectSelectionList
 import net.minecraft.client.gui.components.events.ContainerEventHandler
 import net.minecraft.client.gui.components.events.GuiEventListener
 import net.minecraft.client.gui.layouts.LayoutElement
+import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.input.CharacterEvent
@@ -30,7 +33,11 @@ import net.minecraft.world.inventory.ContainerInput
  * Reads and operates the open screen through the game's own GUI event handlers. Public methods block and must
  * not be called from the client thread.
  */
-class ScreenController(private val client: Minecraft, private val bridge: ClientBridge) {
+class ScreenController(
+    private val client: Minecraft,
+    private val bridge: ClientBridge,
+    private val permissions: () -> Permissions,
+) {
     // Ids belong to widget instances, so an id from an old screen can never hit a different widget.
     // Only touched on the client thread.
     private val ids = WeakHashMap<GuiEventListener, Int>()
@@ -79,7 +86,7 @@ class ScreenController(private val client: Minecraft, private val bridge: Client
         screen.mouseScrolled(x ?: (screen.width / 2.0), y ?: (screen.height / 2.0), 0.0, amount)
     }
 
-    fun close(): JsonObject = act { requireScreen().onClose() }
+    fun close(): JsonObject = act(guarded = false) { requireScreen().onClose() }
 
     fun slotClick(slot: Int, button: Int, mode: ContainerInput): JsonObject = act {
         val screen = requireScreen() as? AbstractContainerScreen<*>
@@ -92,12 +99,31 @@ class ScreenController(private val client: Minecraft, private val bridge: Client
         client.gameMode!!.handleContainerInput(menu.containerId, slot, button, mode, player)
     }
 
-    private fun act(action: () -> Unit): JsonObject {
+    private fun act(guarded: Boolean = true, action: () -> Unit): JsonObject {
         // Buttons such as "Create New World" can keep the client thread busy for a long time.
-        onClient { action() }
+        onClient {
+            client.gui.screen()?.let { screen ->
+                if (screen is PlayerOnlyScreen) throw ToolException("This is the McMCP settings screen, which only the player can use.")
+                if (guarded) checkPermissions(screen)
+            }
+            action()
+        }
         // Let the game react, and the server answer, before describing the outcome.
         Thread.sleep(REACTION_MS)
         return describe()
+    }
+
+    /** Menus must not be a way around a permission that the player switched off. */
+    private fun checkPermissions(screen: Screen) {
+        val name = screen.javaClass.name
+        val needed = when {
+            screen is ChatScreen -> listOf(Category.CHAT, Category.COMMANDS)
+            ".screens.options." in name || "WorldOptions" in name -> listOf(Category.SETTINGS)
+            ".screens.multiplayer." in name || ".screens.worldselection." in name -> listOf(Category.WORLDS)
+            else -> return
+        }
+        val missing = needed.firstOrNull { !permissions().allows(it) } ?: return
+        throw ToolException("The player has disabled the '${missing.id}' permission in the McMCP settings, so this screen cannot be operated. You can leave it with screen_close.")
     }
 
     private fun <T> onClient(block: () -> T): T =
@@ -127,6 +153,10 @@ class ScreenController(private val client: Minecraft, private val bridge: Client
         val screen = client.gui.screen()
         addProperty("screen", screen?.javaClass?.simpleName)
         if (screen == null) return@apply
+        if (screen is PlayerOnlyScreen) {
+            addProperty("note", "These are the McMCP settings, which only the player can see and change.")
+            return@apply
+        }
         addProperty("title", screen.title.string)
         addProperty("width", screen.width)
         addProperty("height", screen.height)

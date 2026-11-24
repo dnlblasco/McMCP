@@ -14,6 +14,8 @@ class McpHandler(
     private val onToolFailure: (String, Throwable) -> Unit = { _, _ -> },
     /** Called before running a tool that controls the game. Throws [ToolException] to refuse the call. */
     private val beforeControl: () -> Unit = {},
+    /** Why the named tool is switched off right now, or null if it can be called. */
+    private val denial: (String) -> String? = { null },
 ) {
     private val tools = tools.associateBy { it.name }
 
@@ -60,7 +62,7 @@ class McpHandler(
 
     private fun listTools() = JsonObject().apply {
         add("tools", JsonArray().also { array ->
-            tools.values.forEach { tool ->
+            tools.values.filter { denial(it.name) == null }.forEach { tool ->
                 array.add(JsonObject().apply {
                     addProperty("name", tool.name)
                     addProperty("description", tool.description)
@@ -79,7 +81,9 @@ class McpHandler(
             else -> return error(id, INVALID_PARAMS, "Tool arguments must be an object")
         }
         val outcome = try {
+            denial(name)?.let { throw ToolException(it) }
             if (tool.controlsGame) beforeControl()
+            checkArgumentNames(tool, arguments)
             tool.call(arguments)
         } catch (e: ToolException) {
             ToolResult(e.message.orEmpty(), isError = true)
@@ -103,6 +107,15 @@ class McpHandler(
             })
             addProperty("isError", outcome.isError)
         })
+    }
+
+    /** A misspelled argument would otherwise be ignored and the call would quietly do something else. */
+    private fun checkArgumentNames(tool: Tool, arguments: JsonObject) {
+        val known = (tool.inputSchema.get("properties") as? JsonObject)?.keySet() ?: return
+        val unknown = arguments.keySet() - known
+        if (unknown.isEmpty()) return
+        val valid = if (known.isEmpty()) "It takes no arguments." else "Valid arguments: ${known.joinToString()}."
+        throw ToolException("${tool.name} has no argument ${unknown.joinToString { "'$it'" }}. $valid")
     }
 
     private fun result(id: JsonElement, result: JsonObject) = envelope(id).apply { add("result", result) }.toString()
