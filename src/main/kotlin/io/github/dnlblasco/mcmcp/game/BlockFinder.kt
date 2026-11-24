@@ -88,12 +88,12 @@ private fun matcher(query: String): (BlockState) -> Boolean {
     return { it.`is`(block) }
 }
 
-/** Whether there is a clear line from the player's eyes to the center of the block or of one of its faces. */
+/** Uses visual shapes, so that grass and glass do not hide what is behind them. Whether there is a clear line from the player's eyes to the center of the block or of one of its faces. */
 private fun isVisible(level: ClientLevel, player: net.minecraft.world.entity.Entity, eye: Vec3, pos: BlockPos): Boolean {
     val center = Vec3.atCenterOf(pos)
     val points = listOf(center) + Direction.entries.map { center.add(Vec3.atLowerCornerOf(it.unitVec3i).scale(0.45)) }
     return points.any { point ->
-        val hit = level.clip(ClipContext(eye, point, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player))
+        val hit = level.clip(ClipContext(eye, point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player))
         hit.type == HitResult.Type.MISS || hit.blockPos == pos
     }
 }

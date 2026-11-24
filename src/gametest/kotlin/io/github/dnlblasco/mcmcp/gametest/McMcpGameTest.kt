@@ -194,6 +194,10 @@ object McMcpGameTest : FabricClientGameTest {
             "fill -12 239 -12 12 239 12 minecraft:stone",
             "fill -12 240 -12 12 246 12 minecraft:air",
             "setblock 5 240 0 minecraft:gold_block",
+            // Tall grass in the line of sight must not hide it.
+            "fill 3 239 -2 3 239 2 minecraft:grass_block",
+            "fill 3 240 -2 3 240 2 minecraft:tall_grass[half=lower]",
+            "fill 3 241 -2 3 241 2 minecraft:tall_grass[half=upper]",
             // Completely buried.
             "fill -7 240 -1 -5 242 1 minecraft:stone",
             "setblock -6 241 0 minecraft:diamond_ore",
