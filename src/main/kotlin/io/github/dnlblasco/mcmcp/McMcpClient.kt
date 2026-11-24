@@ -75,7 +75,7 @@ object McMcpClient : ClientModInitializer {
         // A broken MCP server should never take the game down with it.
         try {
             val loader = FabricLoader.getInstance()
-            val path = loader.configDir.resolve("$MOD_ID.json")
+            val path = loader.configDir.resolve("$MOD_ID.toml")
             use(ServerConfig.loadOrCreate(path))
             val bridge = ClientBridge(client::execute)
             val input = InputController(client, bridge, scheduler)
