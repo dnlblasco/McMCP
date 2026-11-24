@@ -14,9 +14,10 @@
 ## Features
 
 - 🌐 Connect to servers
-- 📸 Take screenshots
+- 📸 Take screenshots and 360° panoramas
 - 📜 Read logs and chat
 - 🏃 Move, look and click
+- 🗺️ Pathfinding, block search and terrain maps
 - ⌨️ Run commands
 - 🖱️ Interact with the UI
 - ⚙️ Change settings
