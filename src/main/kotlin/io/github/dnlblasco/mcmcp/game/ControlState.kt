@@ -4,6 +4,10 @@ import java.util.concurrent.TimeUnit
 
 /** Whether the client is currently being driven over MCP. Read by mixins. */
 object ControlState {
+    /** Blocks to raise the camera by while an off-screen view is being rendered. Client thread only. */
+    @JvmField
+    var cameraHeight = 0.0
+
     private val LEASE_NANOS = TimeUnit.MINUTES.toNanos(5)
 
     @Volatile

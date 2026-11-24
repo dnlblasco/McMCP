@@ -93,11 +93,7 @@ object McMcpGameTest : FabricClientGameTest {
             testNavigation(game, context, world)
             testFindBlocks(game, context, world)
 
-            game.json("look", """{"yaw":33,"pitch":7}""")
-            val panorama = game.call("panorama", """{"views":4}""")
-            check(!panorama["isError"].asBoolean) { panorama }
-            check(panorama.getAsJsonArray("content")[1].asJsonObject["type"].asString == "image")
-            check(game.json("player_get")["yaw"].asFloat == 33f) { "panorama did not restore the camera" }
+            testPanorama(game, context, world)
 
             val menu = game.json("key_press", """{"key":"key.keyboard.escape"}""")
             check(menu["screen"].asString == "PauseScreen") { menu }
@@ -219,6 +215,38 @@ object McMcpGameTest : FabricClientGameTest {
         val png = Base64.getDecoder().decode(map.getAsJsonArray("content")[1].asJsonObject["data"].asString)
         check(ImageIO.read(ByteArrayInputStream(png)).width > 500)
         Files.write(FabricLoader.getInstance().gameDir.resolve("map.png"), png)
+    }
+
+    private fun testPanorama(game: Game, context: ClientGameTestContext, world: TestSingleplayerContext) {
+        listOf(
+            "time set noon",
+            "fill -12 259 -12 12 259 12 minecraft:stone",
+            "fill -12 260 -12 12 272 12 minecraft:air",
+            "fill -12 260 -5 12 272 -5 minecraft:red_concrete",
+            "fill -12 260 5 12 272 5 minecraft:blue_concrete",
+            "tp @a 0.5 260 0.5 33 7",
+        ).forEach(world.server::runCommand)
+        context.waitTicks(100)
+
+        val result = game.call("panorama", """{"views":4,"pitch":0}""")
+        check(!result["isError"].asBoolean) { result }
+        val data = Base64.getDecoder().decode(result.getAsJsonArray("content")[1].asJsonObject["data"].asString)
+        Files.write(FabricLoader.getInstance().gameDir.resolve("panorama.jpg"), data)
+        val image = ImageIO.read(ByteArrayInputStream(data))
+        // Views are laid out in two columns: south, west, north, east.
+        fun center(column: Int, row: Int) = image.getRGB(image.width * (2 * column + 1) / 4, image.height * (2 * row + 1) / 4 + 30)
+        val south = center(0, 0)
+        val north = center(0, 1)
+        check((south and 0xFF) > (south shr 16 and 0xFF) + 30) { "south view should be blue: " + Integer.toHexString(south) }
+        check((north shr 16 and 0xFF) > (north and 0xFF) + 30) { "north view should be red: " + Integer.toHexString(north) }
+
+        val player = game.json("player_get")
+        check(player["yaw"].asFloat == 33f && player["pitch"].asFloat == 7f) { "panorama moved the player's camera: $player" }
+
+        val raised = game.call("panorama", """{"views":4,"pitch":40,"height":10}""")
+        check(!raised["isError"].asBoolean) { raised }
+        Files.write(FabricLoader.getInstance().gameDir.resolve("panorama-raised.jpg"),
+            Base64.getDecoder().decode(raised.getAsJsonArray("content")[1].asJsonObject["data"].asString))
     }
 
     private fun JsonObject.widgets() = getAsJsonArray("widgets").map { it.asJsonObject }

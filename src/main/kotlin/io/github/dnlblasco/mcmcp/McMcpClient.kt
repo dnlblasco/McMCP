@@ -5,6 +5,7 @@ import io.github.dnlblasco.mcmcp.bridge.TaskScheduler
 import io.github.dnlblasco.mcmcp.game.ControlState
 import io.github.dnlblasco.mcmcp.game.InputController
 import io.github.dnlblasco.mcmcp.game.Navigator
+import io.github.dnlblasco.mcmcp.game.OffscreenCamera
 import io.github.dnlblasco.mcmcp.game.readTerrain
 import io.github.dnlblasco.mcmcp.tools.MapTool
 import io.github.dnlblasco.mcmcp.tools.GotoTool
@@ -25,7 +26,6 @@ import io.github.dnlblasco.mcmcp.tools.ChatSendTool
 import io.github.dnlblasco.mcmcp.tools.CommandRunTool
 import io.github.dnlblasco.mcmcp.tools.LogEntry
 import io.github.dnlblasco.mcmcp.tools.LogsReadTool
-import io.github.dnlblasco.mcmcp.tools.Camera
 import io.github.dnlblasco.mcmcp.tools.PanoramaTool
 import io.github.dnlblasco.mcmcp.tools.RingBuffer
 import io.github.dnlblasco.mcmcp.tools.ScreenshotTool
@@ -64,14 +64,6 @@ object McMcpClient : ClientModInitializer {
             val bridge = ClientBridge(client::execute)
             val input = InputController(client, bridge, scheduler)
             val capture = ScreenCapture(client, bridge)
-            val camera = object : Camera {
-                override fun rotation() = input.rotation()
-                override fun turn(yaw: Double, pitch: Double) {
-                    input.look(yaw, pitch, relative = false)
-                }
-
-                override fun capture() = capture.capture(hideHud = true)
-            }
             val handler = McpHandler(
                 serverVersion = loader.getModContainer(MOD_ID).get().metadata.version.friendlyString,
                 tools = queryTools(client, bridge) + sessionTools(Session(client, bridge)) +
@@ -82,7 +74,7 @@ object McMcpClient : ClientModInitializer {
                     ChatSendTool { message -> bridge.call { sendChatMessage(client, message) } },
                     CommandRunTool(chat, { command -> bridge.call { runCommand(client, command) } }),
                     ScreenshotTool(capture::capture),
-                    PanoramaTool(camera),
+                    PanoramaTool(OffscreenCamera(client, bridge)),
                     MapTool { radius -> bridge.call { readTerrain(client, radius) } },
                     GotoTool(Navigator(client, bridge, scheduler)::goTo),
                 ),

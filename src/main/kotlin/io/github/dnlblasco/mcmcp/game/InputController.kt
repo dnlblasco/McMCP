@@ -126,11 +126,6 @@ class InputController(
         JsonObject().apply { addProperty("screen", client.gui.screen()?.javaClass?.simpleName) }
     }
 
-    fun rotation(): Pair<Double, Double> = bridge.call {
-        val player = requirePlayer()
-        player.yRot.toDouble() to player.xRot.toDouble()
-    }
-
     private fun pressBoundKey(action: String?, keyName: String?, holdMs: Int): JsonObject = run {
         val key = when {
             action != null && keyName == null -> boundKey(
