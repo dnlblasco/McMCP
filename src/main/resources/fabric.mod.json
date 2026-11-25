@@ -8,7 +8,7 @@
   "contact": {
     "sources": "https://github.com/dnlblasco/McMCP"
   },
-  "license": "All-Rights-Reserved",
+  "license": "MIT",
   "environment": "client",
   "entrypoints": {
     "client": [{ "adapter": "kotlin", "value": "io.github.dnlblasco.mcmcp.McMcpClient" }]

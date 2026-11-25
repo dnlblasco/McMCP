@@ -38,3 +38,7 @@ fabricApi {
         enableGameTests = false
     }
 }
+
+tasks.jar {
+    from("LICENSE")
+}
