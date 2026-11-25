@@ -9,18 +9,30 @@ on:
 permissions:
   contents: read
 
+# One run per branch at a time, so two pushes cannot claim the same version number.
+concurrency:
+  group: build-${{ github.ref }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+      - name: Compute version
+        id: version
+        run: |
+          year=$(date -u +%y)
+          last=$(git ls-remote --tags origin "refs/tags/v$year.*" | sed -nE "s|.*refs/tags/v$year\.([0-9]+)$|\1|p" | sort -n | tail -1)
+          echo "version=$year.$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and test
-        run: ./gradlew build -Pversion=0.1.${{ github.run_number }}
+        run: ./gradlew build -Pversion=${{ steps.version.outputs.version }}
       - uses: actions/upload-artifact@v4
         with:
           name: mcmcp
@@ -43,7 +55,7 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v0.1.${{ github.run_number }}
+          TAG: v${{ needs.build.outputs.version }}
         run: |
           gh release create "$TAG" dist/*.jar \
             --repo "$GITHUB_REPOSITORY" \
