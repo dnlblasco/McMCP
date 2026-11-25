@@ -24,3 +24,34 @@
 
 > [!WARNING]
 > Early development. Automating the client may get you banned on servers with anticheat.
+
+## Installation
+
+1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 26.4.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) in your `mods` folder.
+3. Build McMCP (needs a JDK) and copy the jar from `build/libs` to `mods`:
+
+```sh
+git clone https://github.com/dnlblasco/McMCP.git
+cd McMCP
+./gradlew build
+```
+
+## Connect
+
+Start the game and add a Streamable HTTP server to your MCP client with this URL:
+
+```
+http://127.0.0.1:25599/mcp
+```
+
+## Configuration
+
+Open **Options > McMCP...** in game, or edit `config/mcmcp.toml`:
+
+- **Port** of the server, which only listens on `127.0.0.1`.
+- **Token**, off by default. If you require it, clients must send `Authorization: Bearer <token>`.
+- **Permissions**: switch off movement, menus, chat, commands, joining worlds or changing settings, or go read-only.
+- **Tools** can also be switched off one by one.
+
+Press **F10** at any time to take back control.
