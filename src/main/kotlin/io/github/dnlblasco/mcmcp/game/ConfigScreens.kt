@@ -52,6 +52,7 @@ private val LABELS = mapOf(
     Category.WORLDS to "Join and leave worlds",
     Category.SETTINGS to "Change settings",
     Category.SCRIPTS to "Lua scripts",
+    Category.BUILD to "Large builds",
 )
 
 class McMcpConfigScreen(

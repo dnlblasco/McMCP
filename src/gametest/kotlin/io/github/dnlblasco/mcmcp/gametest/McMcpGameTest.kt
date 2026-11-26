@@ -18,6 +18,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.commands.arguments.blocks.BlockStateParser
+import net.minecraft.core.BlockPos
 import io.github.dnlblasco.mcmcp.game.ControlState
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.screens.Screen
@@ -95,6 +97,7 @@ object McMcpGameTest : FabricClientGameTest {
 
             testInput(game, context, world)
             testScripts(game, context)
+            testBuilds(game, context, world)
             testContainers(game, context, world)
             testNavigation(game, context, world)
             testFindBlocks(game, context, world)
@@ -192,6 +195,51 @@ object McMcpGameTest : FabricClientGameTest {
         context.input.pressKey(InputConstants.KEY_F10)
         context.waitTicks(5)
         check(game.json("script_run", """{"code":"return 1"}""")["result"].asInt == 1)
+    }
+
+    private fun testBuilds(game: Game, context: ClientGameTestContext, world: TestSingleplayerContext) {
+        fun blockAt(x: Int, y: Int, z: Int) = world.server.computeOnServer<String, RuntimeException> {
+            BlockStateParser.serialize(it.overworld().getBlockState(BlockPos(x, y, z)))
+        }
+        val floor = """{"operations":[{"op":"fill","from":[40,210,40],"to":[49,210,49],"block":"stone_bricks"}]}"""
+
+        check(game.error("build_apply", floor).contains("needs creative mode"))
+        check(blockAt(40, 210, 40) == "minecraft:air")
+        world.server.runCommand("gamemode creative @a")
+        context.waitTicks(10)
+
+        check(game.json("build_apply", floor)["changed"].asInt == 100)
+        check(blockAt(49, 210, 49) == "minecraft:stone_bricks")
+
+        check(game.error("build_apply", """{"operations":[{"op":"set","pos":[41,211,41],"block":"gold_block"},{"op":"set","pos":[42,211,41],"block":"not_a_block"}]}""").contains("Nothing was built"))
+        check(blockAt(41, 211, 41) == "minecraft:air")
+
+        game.json("build_apply", """{"operations":[{"op":"line","from":[42,211,42],"to":[45,211,42],"block":"oak_fence"}]}""")
+        check(blockAt(43, 211, 42).let { "east=true" in it && "west=true" in it }) { blockAt(43, 211, 42) }
+
+        game.json("build_history", """{"action":"undo"}""")
+        check(blockAt(43, 211, 42) == "minecraft:air")
+        game.json("build_history", """{"action":"redo"}""")
+        check(blockAt(43, 211, 42).startsWith("minecraft:oak_fence"))
+
+        world.server.runCommand("setblock 44 211 46 minecraft:chest")
+        context.waitTicks(5)
+        check(game.json("build_apply", """{"operations":[{"op":"set","pos":[44,211,46],"block":"stone"}]}""").has("skipped"))
+        check(blockAt(44, 211, 46).startsWith("minecraft:chest"))
+
+        game.json("build_protect", """{"action":"add","name":"keep","from":[47,211,47],"to":[48,215,48]}""")
+        check(game.error("build_apply", """{"operations":[{"op":"set","pos":[47,212,47],"block":"stone"}]}""").contains("protected region 'keep'"))
+        game.json("build_protect", """{"action":"remove","name":"keep"}""")
+
+        // A large build, from a script.
+        val big = game.json("script_run", """{"code":"return mc.build_apply({ operations = { { op = 'fill', from = {60,210,60}, to = {109,239,109}, block = 'stone' } } }).changed"}""")
+        check(big["result"].asInt == 75_000) { big }
+        game.json("build_history", """{"action":"undo"}""")
+        check(blockAt(80, 220, 80) == "minecraft:air")
+
+        world.server.runCommand("gamemode survival @a")
+        context.waitTicks(10)
+        check(game.error("build_history", """{"action":"undo"}""").contains("needs creative mode"))
     }
 
     private fun testNavigation(game: Game, context: ClientGameTestContext, world: TestSingleplayerContext) {

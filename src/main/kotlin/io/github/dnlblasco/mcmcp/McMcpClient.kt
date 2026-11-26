@@ -43,6 +43,9 @@ import io.github.dnlblasco.mcmcp.protocol.Permissions
 import io.github.dnlblasco.mcmcp.script.ScriptRunner
 import io.github.dnlblasco.mcmcp.script.ScriptStore
 import io.github.dnlblasco.mcmcp.tools.scriptTools
+import io.github.dnlblasco.mcmcp.tools.buildTools
+import io.github.dnlblasco.mcmcp.builder.BuildSession
+import io.github.dnlblasco.mcmcp.game.MinecraftBuildWorld
 import com.google.gson.JsonObject
 import java.io.IOException
 import java.nio.file.Path
@@ -86,6 +89,7 @@ object McMcpClient : ClientModInitializer {
             val input = InputController(client, bridge, scheduler)
             val capture = ScreenCapture(client, bridge)
             lateinit var handler: McpHandler
+            val builds = BuildSession(MinecraftBuildWorld(client, bridge))
             val scripts = ScriptRunner(
                 callTool = { name, arguments -> handler.call(name, arguments) },
                 stopReason = {
@@ -99,7 +103,8 @@ object McMcpClient : ClientModInitializer {
                     inputTools(input) +
                     screenTools(ScreenController(client, bridge) { permissions }) +
                     settingsTools(SettingsController(client), bridge) +
-                    scriptTools(scripts, ScriptStore(loader.configDir.resolve(MOD_ID).resolve("scripts"))) + listOf(
+                    scriptTools(scripts, ScriptStore(loader.configDir.resolve(MOD_ID).resolve("scripts"))) +
+                    buildTools(builds) + listOf(
                     LogsReadTool(logs) { listOf(client.user.accessToken, config.token) },
                     ChatReadTool(chat),
                     ChatSendTool { message -> bridge.call { sendChatMessage(client, message) } },
