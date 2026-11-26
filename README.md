@@ -68,6 +68,21 @@ Open **Options > McMCP...** in game, or edit `config/mcmcp.toml`:
 
 Press **F10** at any time to take back control.
 
+## Scripts
+
+The model can write Lua to do many things in one call, and save scripts to reuse them later. Every tool is a function on `mc`:
+
+```lua
+-- Walks a square of args.size blocks.
+local p = mc.player_get().position
+local x, z = math.floor(p.x), math.floor(p.z)
+for _, d in ipairs({ {1, 0}, {1, 1}, {0, 1}, {0, 0} }) do
+  mc.go_to({ x = x + d[1] * args.size, z = z + d[2] * args.size })
+end
+```
+
+Scripts are sandboxed (no files, network or Java), follow the same permissions as the tools, and stop with the panic key. They live in `config/mcmcp/scripts` and can be switched off in Options > McMCP.
+
 ## License
 
 [MIT](LICENSE)
