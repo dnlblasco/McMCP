@@ -93,6 +93,7 @@ object McMcpGameTest : FabricClientGameTest {
             check(game.error("server_connect", """{"address":"127.0.0.1:1"}""").contains("Already in a world"))
 
             testInput(game, context, world)
+            testScripts(game, context)
             testContainers(game, context, world)
             testNavigation(game, context, world)
             testFindBlocks(game, context, world)
@@ -167,6 +168,23 @@ object McMcpGameTest : FabricClientGameTest {
         check(game.error("click", """{"button":"left"}""").startsWith("A screen is open"))
         context.runOnClient<RuntimeException> { it.gui.setScreen(null) }
         context.waitTicks(5)
+    }
+
+    private fun testScripts(game: Game, context: ClientGameTestContext) {
+        val result = game.json("script_run", """{"code":"mc.look({ yaw = 90, pitch = 0 }) return mc.player_get().yaw"}""")
+        check(result["result"].asFloat == 90f) { result }
+
+        // The panic key ends a script, even one that catches every error and keeps going.
+        val script = game.send("script_run", """{"code":"while true do pcall(mc.move, { direction = 'right', duration_ms = 10000, sneak = true }) end"}""")
+        context.waitTicks(30)
+        check(!script.isDone) { "the script should still be running" }
+        context.input.pressKey(InputConstants.KEY_F10)
+        check(game.await("script_run", script).toString().contains("panic key"))
+        check(context.computeOnClient<Boolean, RuntimeException> { !it.options.keyRight.isDown && !it.options.keyShift.isDown }) { "keys were left pressed" }
+        check(game.error("script_run", """{"code":"return 1"}""").contains("disabled remote control"))
+        context.input.pressKey(InputConstants.KEY_F10)
+        context.waitTicks(5)
+        check(game.json("script_run", """{"code":"return 1"}""")["result"].asInt == 1)
     }
 
     private fun testNavigation(game: Game, context: ClientGameTestContext, world: TestSingleplayerContext) {
