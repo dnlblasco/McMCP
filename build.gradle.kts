@@ -3,7 +3,13 @@ plugins {
     kotlin("jvm")
 }
 
+repositories {
+    maven("https://repo.blueva.net/releases") { content { includeGroup("net.blueva") } }
+}
+
 dependencies {
+    implementation("net.blueva:luak-core-jvm:26.13")
+    include("net.blueva:luak-core-jvm:26.13")
     minecraft("com.mojang:minecraft:${property("minecraft_version")}")
     implementation("net.fabricmc:fabric-loader:${property("loader_version")}")
     implementation("net.fabricmc.fabric-api:fabric-api:${property("fabric_api_version")}")
