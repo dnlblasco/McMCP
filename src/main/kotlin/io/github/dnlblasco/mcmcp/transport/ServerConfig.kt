@@ -32,7 +32,7 @@ class ServerConfig(
             |requireToken = $requireToken
             |token = ${tomlString(token)}
             |
-            |# Permissions to switch off: play, menus, chat, commands, worlds, settings.
+            |# Permissions to switch off: play, menus, chat, commands, worlds, settings, scripts.
             |disabledCategories = ${list(disabledCategories)}
             |
             |# Individual tools to switch off, for example ["goto", "command_run"].

@@ -15,7 +15,8 @@ enum class Category(val id: String, val tools: Set<String>) {
     CHAT("chat", setOf("chat_send")),
     COMMANDS("commands", setOf("command_run")),
     WORLDS("worlds", setOf("server_connect", "server_disconnect", "world_open")),
-    SETTINGS("settings", setOf("settings_set", "keybinds_set"));
+    SETTINGS("settings", setOf("settings_set", "keybinds_set")),
+    SCRIPTS("scripts", setOf("script_run", "script_save", "script_list", "script_delete"));
 
     companion object {
         fun of(tool: String): Category? = entries.find { tool in it.tools }

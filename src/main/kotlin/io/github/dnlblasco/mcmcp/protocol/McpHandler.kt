@@ -80,17 +80,7 @@ class McpHandler(
             is JsonObject -> raw
             else -> return error(id, INVALID_PARAMS, "Tool arguments must be an object")
         }
-        val outcome = try {
-            denial(name)?.let { throw ToolException(it) }
-            if (tool.controlsGame) beforeControl()
-            checkArgumentNames(tool, arguments)
-            tool.call(arguments)
-        } catch (e: ToolException) {
-            ToolResult(e.message.orEmpty(), isError = true)
-        } catch (e: Exception) {
-            onToolFailure(name, e)
-            ToolResult("Internal error in $name (${e.javaClass.simpleName}). Check the game log.", isError = true)
-        }
+        val outcome = run(tool, arguments)
         return result(id, JsonObject().apply {
             add("content", JsonArray().apply {
                 add(JsonObject().apply {
@@ -107,6 +97,24 @@ class McpHandler(
             })
             addProperty("isError", outcome.isError)
         })
+    }
+
+    /** Calls a tool from inside the mod, with the same checks as a call from a client. */
+    fun call(name: String, arguments: JsonObject): ToolResult {
+        val tool = tools[name] ?: return ToolResult("There is no tool called '$name'.", isError = true)
+        return run(tool, arguments)
+    }
+
+    private fun run(tool: Tool, arguments: JsonObject): ToolResult = try {
+        denial(tool.name)?.let { throw ToolException(it) }
+        if (tool.controlsGame) beforeControl()
+        checkArgumentNames(tool, arguments)
+        tool.call(arguments)
+    } catch (e: ToolException) {
+        ToolResult(e.message.orEmpty(), isError = true)
+    } catch (e: Exception) {
+        onToolFailure(tool.name, e)
+        ToolResult("Internal error in ${tool.name} (${e.javaClass.simpleName}). Check the game log.", isError = true)
     }
 
     /** A misspelled argument would otherwise be ignored and the call would quietly do something else. */

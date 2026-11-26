@@ -51,6 +51,7 @@ private val LABELS = mapOf(
     Category.COMMANDS to "Run commands",
     Category.WORLDS to "Join and leave worlds",
     Category.SETTINGS to "Change settings",
+    Category.SCRIPTS to "Lua scripts",
 )
 
 class McMcpConfigScreen(
@@ -105,7 +106,7 @@ class McMcpConfigScreen(
                     },
             )
         }
-        y += 70
+        y += 92
         button("Read-only", left, y, 98) {
             draft.disabledCategories += LABELS.keys.map { it.id }
             rebuildWidgets()
@@ -117,7 +118,7 @@ class McMcpConfigScreen(
         }
         button("Tools...", left + 212, y, 98) { client.gui.setScreen(McMcpToolsScreen(client, this, draft.disabledTools)) }
 
-        y += 30
+        y += 24
         button("Done", left, y) { save() }
         button("Cancel", right, y) { onClose() }
         if (message.isNotEmpty()) label(message, y + 24)
