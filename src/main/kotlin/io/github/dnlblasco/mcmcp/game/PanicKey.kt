@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
 /** Registers the key that lets the player take back control at any time, in game or in a menu. */
-fun registerPanicKey(scheduler: TaskScheduler) {
+fun registerPanicKey(scheduler: TaskScheduler): KeyMapping {
     val mapping = KeyMappingHelper.registerKeyMapping(
         KeyMapping("key.mcmcp.panic", InputConstants.KEY_F10, KeyMapping.Category.MISC),
     )
@@ -37,4 +37,5 @@ fun registerPanicKey(scheduler: TaskScheduler) {
             !pressed
         }
     }
+    return mapping
 }

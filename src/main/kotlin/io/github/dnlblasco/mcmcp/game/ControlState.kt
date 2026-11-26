@@ -28,13 +28,39 @@ object ControlState {
     val isControlling: Boolean
         get() = lastActivity?.let { enabled && System.nanoTime() - it < LEASE_NANOS } ?: false
 
-    fun touch() {
+    /** How long the player is still told they are being controlled, so it does not flicker between actions. */
+    private val ACTIVE_NANOS = TimeUnit.SECONDS.toNanos(15)
+
+    @Volatile
+    private var running = 0
+
+    @Volatile
+    private var activeUntil: Long? = null
+
+    /** True while an action is running and for a moment after it. */
+    @JvmStatic
+    val isActive: Boolean
+        get() = enabled && (running > 0 || activeUntil?.let { System.nanoTime() - it < 0 } == true)
+
+    @Synchronized
+    fun begin() {
+        running++
         lastActivity = System.nanoTime()
+        activeUntil = System.nanoTime() + ACTIVE_NANOS
     }
 
+    @Synchronized
+    fun end() {
+        running = (running - 1).coerceAtLeast(0)
+        lastActivity = System.nanoTime()
+        if (enabled) activeUntil = System.nanoTime() + ACTIVE_NANOS
+    }
+
+    @Synchronized
     fun toggle(): Boolean {
         enabled = !enabled
         lastActivity = null
+        activeUntil = null
         return enabled
     }
 }

@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import com.mojang.blaze3d.platform.InputConstants
+import io.github.dnlblasco.mcmcp.game.ControlState
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.options.OptionsScreen
@@ -178,7 +179,13 @@ object McMcpGameTest : FabricClientGameTest {
         val script = game.send("script_run", """{"code":"while true do pcall(mc.move, { direction = 'right', duration_ms = 10000, sneak = true }) end"}""")
         context.waitTicks(30)
         check(!script.isDone) { "the script should still be running" }
+        check(ControlState.isActive) { "the player should be told they are being controlled" }
+        check(!context.computeOnClient<Boolean, RuntimeException> { it.mouseHandler.isMouseGrabbed }) { "the mouse should be free" }
+        context.runOnClient<RuntimeException> { it.mouseHandler.grabMouse() }
+        check(!context.computeOnClient<Boolean, RuntimeException> { it.mouseHandler.isMouseGrabbed }) { "the mouse should stay free" }
         context.input.pressKey(InputConstants.KEY_F10)
+        context.waitTicks(5)
+        check(!ControlState.isActive) { "the panic key should end the control" }
         check(game.await("script_run", script).toString().contains("panic key"))
         check(context.computeOnClient<Boolean, RuntimeException> { !it.options.keyRight.isDown && !it.options.keyShift.isDown }) { "keys were left pressed" }
         check(game.error("script_run", """{"code":"return 1"}""").contains("disabled remote control"))

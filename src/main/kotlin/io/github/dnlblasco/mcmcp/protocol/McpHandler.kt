@@ -14,6 +14,8 @@ class McpHandler(
     private val onToolFailure: (String, Throwable) -> Unit = { _, _ -> },
     /** Called before running a tool that controls the game. Throws [ToolException] to refuse the call. */
     private val beforeControl: () -> Unit = {},
+    /** Called when a tool that controls the game has ended, if [beforeControl] let it start. */
+    private val afterControl: () -> Unit = {},
     /** Why the named tool is switched off right now, or null if it can be called. */
     private val denial: (String) -> String? = { null },
 ) {
@@ -108,8 +110,12 @@ class McpHandler(
     private fun run(tool: Tool, arguments: JsonObject): ToolResult = try {
         denial(tool.name)?.let { throw ToolException(it) }
         if (tool.controlsGame) beforeControl()
-        checkArgumentNames(tool, arguments)
-        tool.call(arguments)
+        try {
+            checkArgumentNames(tool, arguments)
+            tool.call(arguments)
+        } finally {
+            if (tool.controlsGame) afterControl()
+        }
     } catch (e: ToolException) {
         ToolResult(e.message.orEmpty(), isError = true)
     } catch (e: Exception) {

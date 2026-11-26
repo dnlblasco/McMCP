@@ -12,6 +12,7 @@ import io.github.dnlblasco.mcmcp.game.readTerrain
 import io.github.dnlblasco.mcmcp.tools.MapTool
 import io.github.dnlblasco.mcmcp.tools.GotoTool
 import io.github.dnlblasco.mcmcp.game.registerPanicKey
+import io.github.dnlblasco.mcmcp.game.registerControlIndicator
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.tools.inputTools
 import io.github.dnlblasco.mcmcp.game.ScreenCapture
@@ -69,7 +70,7 @@ object McMcpClient : ClientModInitializer {
     override fun onInitializeClient() {
         captureLogs(logs)
         captureChat(chat)
-        registerPanicKey(scheduler)
+        registerControlIndicator(registerPanicKey(scheduler))
         registerConfigButton { access }
         ClientLifecycleEvents.CLIENT_STARTED.register(::start)
         ClientLifecycleEvents.CLIENT_STOPPING.register { stop() }
@@ -113,8 +114,9 @@ object McMcpClient : ClientModInitializer {
                     if (!ControlState.enabled) {
                         throw ToolException("The player disabled remote control with the panic key. Do not retry until they enable it again.")
                     }
-                    ControlState.touch()
+                    ControlState.begin()
                 },
+                afterControl = ControlState::end,
                 denial = { permissions.denial(it) },
             )
             access = object : ConfigAccess {
