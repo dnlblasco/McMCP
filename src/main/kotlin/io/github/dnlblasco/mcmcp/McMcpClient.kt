@@ -46,6 +46,10 @@ import io.github.dnlblasco.mcmcp.tools.scriptTools
 import io.github.dnlblasco.mcmcp.tools.buildTools
 import io.github.dnlblasco.mcmcp.builder.BuildSession
 import io.github.dnlblasco.mcmcp.game.MinecraftBuildWorld
+import io.github.dnlblasco.mcmcp.game.BuildCamera
+import io.github.dnlblasco.mcmcp.builder.Schematics
+import io.github.dnlblasco.mcmcp.tools.buildViewTools
+import net.minecraft.SharedConstants
 import com.google.gson.JsonObject
 import java.io.IOException
 import java.nio.file.Path
@@ -89,7 +93,11 @@ object McMcpClient : ClientModInitializer {
             val input = InputController(client, bridge, scheduler)
             val capture = ScreenCapture(client, bridge)
             lateinit var handler: McpHandler
-            val builds = BuildSession(MinecraftBuildWorld(client, bridge))
+            val buildWorld = MinecraftBuildWorld(client, bridge)
+            val builds = BuildSession(buildWorld)
+            val schematics = Schematics(loader.configDir.resolve(MOD_ID).resolve("schematics")) {
+                SharedConstants.getCurrentVersion().dataVersion().version()
+            }
             val scripts = ScriptRunner(
                 callTool = { name, arguments -> handler.call(name, arguments) },
                 stopReason = {
@@ -104,7 +112,7 @@ object McMcpClient : ClientModInitializer {
                     screenTools(ScreenController(client, bridge) { permissions }) +
                     settingsTools(SettingsController(client), bridge) +
                     scriptTools(scripts, ScriptStore(loader.configDir.resolve(MOD_ID).resolve("scripts"))) +
-                    buildTools(builds) + listOf(
+                    buildTools(builds) + buildViewTools(builds, buildWorld::source, BuildCamera(client, bridge, capture), schematics) + listOf(
                     LogsReadTool(logs) { listOf(client.user.accessToken, config.token) },
                     ChatReadTool(chat),
                     ChatSendTool { message -> bridge.call { sendChatMessage(client, message) } },

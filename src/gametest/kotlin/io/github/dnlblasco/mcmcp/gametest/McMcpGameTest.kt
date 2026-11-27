@@ -237,6 +237,20 @@ object McMcpGameTest : FabricClientGameTest {
         game.json("build_history", """{"action":"undo"}""")
         check(blockAt(80, 220, 80) == "minecraft:air")
 
+        val corners = """"from":[40,210,40],"to":[49,212,49]"""
+        check(game.json("build_query", "{$corners}")["blocks"].asInt >= 100)
+        check(game.json("build_check", "{$corners}")["floating_blocks"].asInt == 0)
+
+        val exported = game.json("build_schematic", """{"action":"export","name":"gametest",$corners}""")
+        check(exported["blocks"].asInt >= 100) { exported }
+        game.json("build_schematic", """{"action":"import","name":"gametest","at":[40,250,40]}""")
+        check(blockAt(49, 250, 49) == "minecraft:stone_bricks")
+        game.json("build_history", """{"action":"undo"}""")
+
+        val view = game.call("build_view", """{"preset":"iso_se",$corners,"max_width":320}""")
+        check(!view["isError"].asBoolean && view.getAsJsonArray("content").size() == 2) { view }
+        check(context.computeOnClient<Boolean, RuntimeException> { ControlState.cameraPose == null }) { "the camera was not given back" }
+
         world.server.runCommand("gamemode survival @a")
         context.waitTicks(10)
         check(game.error("build_history", """{"action":"undo"}""").contains("needs creative mode"))

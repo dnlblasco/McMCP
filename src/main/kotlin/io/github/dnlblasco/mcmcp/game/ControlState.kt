@@ -8,6 +8,10 @@ object ControlState {
     @JvmField
     var cameraHeight = 0.0
 
+    /** Where to put the camera instead of at the player's eyes: x, y, z, yaw and pitch. Client thread only. */
+    @JvmField
+    var cameraPose: DoubleArray? = null
+
     private val LEASE_NANOS = TimeUnit.MINUTES.toNanos(5)
 
     @Volatile

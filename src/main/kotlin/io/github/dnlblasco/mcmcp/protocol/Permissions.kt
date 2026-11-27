@@ -17,7 +17,7 @@ enum class Category(val id: String, val tools: Set<String>) {
     WORLDS("worlds", setOf("server_connect", "server_disconnect", "world_open")),
     SETTINGS("settings", setOf("settings_set", "keybinds_set")),
     SCRIPTS("scripts", setOf("script_run", "script_save", "script_list", "script_delete")),
-    BUILD("build", setOf("build_apply", "build_history", "build_components", "build_protect"));
+    BUILD("build", setOf("build_apply", "build_history", "build_components", "build_protect", "build_view", "build_query", "build_check", "build_schematic", "build_guide"));
 
     companion object {
         fun of(tool: String): Category? = entries.find { tool in it.tools }
