@@ -33,6 +33,14 @@ private val RUN_DESCRIPTION = """
     - print(...) output and the value the script returns are sent back to you. Images from tools such as mc.screenshot() are attached (the last 4).
     - Available: string, table, math, utf8, coroutine. There is no io, os, require or load.
 
+    For building, use the `build` library. It queues blocks and places them all at once, as one undoable edit, when you call
+    build.commit("label") or when the script ends without an error:
+      build.set(x, y, z, "stone")   build.fill(x1, y1, z1, x2, y2, z2, "stone")   build.clear(x1, y1, z1, x2, y2, z2)
+      build.walls(x1, y1, z1, x2, y2, z2, "stone")   build.line(x1, y1, z1, x2, y2, z2, "oak_log[axis=x]")
+      build.op({ op = "ellipsoid", center = {0, 80, 0}, rx = 6, ry = 4, rz = 6, block = "oak_leaves" })   -- any build_apply operation
+      build.component = "west_tower"   -- names the blocks queued from here on; set it to nil to stop
+    Use fill and op for volumes, and set for detail.
+
     One script runs at a time. It is stopped if it times out, computes for too long, or the player presses the panic key.
     Save scripts worth reusing with script_save, and check script_list before writing a new one.
 """.trimIndent()

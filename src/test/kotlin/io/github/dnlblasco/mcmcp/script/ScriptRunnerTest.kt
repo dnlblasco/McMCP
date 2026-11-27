@@ -69,6 +69,29 @@ class ScriptRunnerTest {
     }
 
     @Test
+    fun queuedBlocksAreBuiltInOneCallWhenTheScriptEnds() {
+        run("for x = 1, 3 do build.set(x, 64, 0, 'stone') end build.fill(0, 0, 0, 2, 2, 2, 'dirt')")
+        val (name, arguments) = calls.single()
+        assertEquals("build_apply", name)
+        val operations = arguments.getAsJsonArray("operations")
+        assertEquals(2, operations.size())
+        assertEquals("[[1,64,0],[2,64,0],[3,64,0]]", operations[0].asJsonObject["positions"].toString())
+        assertEquals("fill", operations[1].asJsonObject["op"].asString)
+    }
+
+    @Test
+    fun aScriptThatFailsBuildsNothing() {
+        error("build.set(1, 64, 0, 'stone') error('changed my mind')")
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun aRefusedBuildFailsTheScript() {
+        answer = { _, _ -> ToolResult("Building needs creative mode", isError = true) }
+        assertTrue("creative" in error("build.set(1, 64, 0, 'stone')"))
+    }
+
+    @Test
     fun plainTextResultsAreStrings() {
         answer = { _, _ -> ToolResult("Sent.") }
         assertEquals("\"Sent.\"", value("return mc.chat_send({ message = 'hi' })"))

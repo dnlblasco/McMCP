@@ -39,6 +39,9 @@ internal class LuaSandbox(
     private val globals = Globals()
     private val budget = Budget().also { it.instructions = instructions }
 
+    /** Sends whatever the script queued with the `build` library and has not committed itself. */
+    private val commitBuild: LuaValue
+
     init {
         // Created again by StringLib, so nothing a previous script did to it survives.
         LuaString.s_metatable = null
@@ -87,6 +90,8 @@ internal class LuaSandbox(
         })
         mc.setmetatable(meta)
         globals.set("mc", mc)
+        globals.load(BUILD_LIBRARY, "@build")!!.call()
+        commitBuild = globals.get("build")!!.get("commit")!!
 
         globals.textonly = true
         globals.budget = budget
@@ -102,7 +107,9 @@ internal class LuaSandbox(
     fun run(code: String, name: String): JsonElement {
         val chunk = load(code, name)
         return try {
-            toJson(chunk.invoke(LuaValue.NONE as Varargs).arg(1)!!)
+            val result = toJson(chunk.invoke(LuaValue.NONE as Varargs).arg(1)!!)
+            commitBuild.call()
+            result
         } catch (e: LuaError) {
             throw LuaFailure(e.message ?: "the script failed")
         } catch (e: StackOverflowError) {
@@ -239,6 +246,47 @@ internal class LuaSandbox(
     private companion object {
         const val MAX_ITEMS = 1_000_000.0
         const val MAX_PATTERN_STEPS = 5e7
+
+        /** Collects build operations in Lua and hands them to build_apply in one call. */
+        val BUILD_LIBRARY = """
+            local ops, n = {}, 0
+            local floor = math.floor
+            local function add(op)
+                if op.component == nil then op.component = build.component end
+                n = n + 1
+                ops[n] = op
+            end
+            local function at(x, y, z) return { floor(x), floor(y), floor(z) } end
+
+            build = {}
+            function build.set(x, y, z, block)
+                local last = ops[n]
+                if last and last.op == "blocks" and last.block == block and last.component == build.component then
+                    last.positions[#last.positions + 1] = at(x, y, z)
+                else
+                    add({ op = "blocks", block = block, positions = { at(x, y, z) } })
+                end
+            end
+            function build.op(operation) add(operation) end
+            function build.fill(x1, y1, z1, x2, y2, z2, block)
+                add({ op = "fill", from = at(x1, y1, z1), to = at(x2, y2, z2), block = block })
+            end
+            function build.clear(x1, y1, z1, x2, y2, z2)
+                add({ op = "clear", from = at(x1, y1, z1), to = at(x2, y2, z2) })
+            end
+            function build.walls(x1, y1, z1, x2, y2, z2, block)
+                add({ op = "walls", from = at(x1, y1, z1), to = at(x2, y2, z2), block = block })
+            end
+            function build.line(x1, y1, z1, x2, y2, z2, block)
+                add({ op = "line", from = at(x1, y1, z1), to = at(x2, y2, z2), block = block })
+            end
+            function build.commit(label)
+                if n == 0 then return nil end
+                local batch = ops
+                ops, n = {}, 0
+                return mc.build_apply({ operations = batch, label = label })
+            end
+        """.trimIndent()
     }
 }
 
