@@ -68,6 +68,11 @@ object McMcpClient : ClientModInitializer {
     private var server: McpHttpServer? = null
     private var access: ConfigAccess? = null
 
+    /** Exposed for the in-game tests. */
+    @Volatile
+    var buildWorld: MinecraftBuildWorld? = null
+        private set
+
     @Volatile
     private var config = ServerConfig(ServerConfig.DEFAULT_PORT, false, "")
 
@@ -94,6 +99,7 @@ object McMcpClient : ClientModInitializer {
             val capture = ScreenCapture(client, bridge)
             lateinit var handler: McpHandler
             val buildWorld = MinecraftBuildWorld(client, bridge)
+            this.buildWorld = buildWorld
             val builds = BuildSession(buildWorld)
             val schematics = Schematics(loader.configDir.resolve(MOD_ID).resolve("schematics")) {
                 SharedConstants.getCurrentVersion().dataVersion().version()

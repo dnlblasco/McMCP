@@ -20,6 +20,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.commands.arguments.blocks.BlockStateParser
 import net.minecraft.core.BlockPos
+import net.minecraft.world.level.block.Blocks
+import io.github.dnlblasco.mcmcp.McMcpClient
 import io.github.dnlblasco.mcmcp.game.ControlState
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.screens.Screen
@@ -250,6 +252,47 @@ object McMcpGameTest : FabricClientGameTest {
         val view = game.call("build_view", """{"preset":"iso_se",$corners,"max_width":320}""")
         check(!view["isError"].asBoolean && view.getAsJsonArray("content").size() == 2) { view }
         check(context.computeOnClient<Boolean, RuntimeException> { ControlState.cameraPose == null }) { "the camera was not given back" }
+
+        // The way blocks are placed on a multiplayer server.
+        val buildWorld = McMcpClient.buildWorld!!
+        buildWorld.forceCommands = true
+        world.server.runCommand("tp @a 45 215 45")
+        context.waitTicks(40)
+        try {
+            val hut = game.json("build_apply", """{"operations":[
+                {"op":"fill","from":[30,212,30],"to":[36,212,36],"block":"oak_planks"},
+                {"op":"walls","from":[30,213,30],"to":[36,215,36],"block":"cobblestone"},
+                {"op":"door","pos":[33,213,30],"facing":"north","block":"oak_door"},
+                {"op":"set","pos":[33,213,33],"block":"torch"}]}""")
+            check(!hut.has("failed")) { hut }
+            check(blockAt(30, 214, 30) == "minecraft:cobblestone")
+            check(blockAt(33, 214, 30).startsWith("minecraft:oak_door")) { blockAt(33, 214, 30) }
+            check(blockAt(33, 213, 33) == "minecraft:torch")
+            game.json("build_history", """{"action":"undo"}""")
+            check(blockAt(30, 214, 30) == "minecraft:air")
+            check(blockAt(30, 212, 30) == "minecraft:air")
+
+            // Leaving creative halfway stops the build, and what was placed can still be undone.
+            val positions = (0 until 1600).filter { (it / 40 + it % 40) % 2 == 0 }.joinToString(",") { "[${20 + it % 40},225,${20 + it / 40}]" }
+            val build = game.send("build_apply", """{"operations":[{"op":"blocks","block":"gold_block","positions":[$positions]}]}""")
+            var waited = 0
+            while (blockAt(20, 225, 20) != "minecraft:gold_block") {
+                check(!build.isDone && waited++ < 400) { "the build never started" }
+                context.waitTick()
+            }
+            world.server.runCommand("gamemode survival @a")
+            val result = game.await("build_apply", build)
+            check(result["isError"].asBoolean && "creative" in result.toString()) { result }
+            world.server.runCommand("gamemode creative @a")
+            context.waitTicks(10)
+            game.json("build_history", """{"action":"undo"}""")
+            val left = world.server.computeOnServer<Int, RuntimeException> { server ->
+                (0 until 1600).count { server.overworld().getBlockState(BlockPos(20 + it % 40, 225, 20 + it / 40)).block == Blocks.GOLD_BLOCK }
+            }
+            check(left == 0) { "$left blocks were not undone" }
+        } finally {
+            buildWorld.forceCommands = false
+        }
 
         world.server.runCommand("gamemode survival @a")
         context.waitTicks(10)

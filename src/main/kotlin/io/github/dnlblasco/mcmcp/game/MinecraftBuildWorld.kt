@@ -50,6 +50,10 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
 
     private val specs = ConcurrentHashMap<BlockState, BlockSpec>()
 
+    /** Places blocks with commands even in singleplayer, so that tests can cover what happens on a server. */
+    @Volatile
+    var forceCommands = false
+
     @Volatile
     private var hideCommandFeedbackUntil = 0L
 
@@ -64,7 +68,7 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
     private fun where(): Where = bridge.call {
         val level = client.level?.takeIf { client.player != null }
             ?: throw ToolException("No world is loaded. Use world_open or server_connect first.")
-        Where(level.dimension(), client.singleplayerServer, client.currentServer?.ip, level.minY, level.maxY)
+        Where(level.dimension(), client.singleplayerServer?.takeUnless { forceCommands }, client.currentServer?.ip, level.minY, level.maxY)
     }
 
     override fun key(): String {
@@ -165,7 +169,16 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
         return result as Map<BlockSpec, BlockState>
     }
 
-    private fun stopReason(): String? = if (ControlState.enabled) null else "Stopped: the player pressed the panic key."
+    /** Why no more blocks should be placed. Returned and not thrown, so that what was placed so far can still be undone. */
+    private fun stopReason(): String? {
+        if (!ControlState.enabled) return "Stopped: the player pressed the panic key."
+        return try {
+            requireEditable()
+            null
+        } catch (e: ToolException) {
+            "Stopped: ${e.message}"
+        }
+    }
 
     private fun applyDirectly(
         where: Where,
@@ -180,7 +193,6 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
         for (batch in changes.chunked(BATCH)) {
             interrupted = stopReason()
             if (interrupted != null) break
-            requireEditable()
             onLevel(where) { level ->
                 for ((pos, kind) in batch) {
                     val at = BlockPos(pos.x, pos.y, pos.z)
@@ -259,7 +271,6 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
         for (batch in groups.chunked(COMMANDS_PER_TICK)) {
             interrupted = stopReason()
             if (interrupted != null) break
-            requireEditable()
             hideCommandFeedbackUntil = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
             bridge.call {
                 val connection = client.connection ?: throw ToolException("The connection to the server was lost.")
