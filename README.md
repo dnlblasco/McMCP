@@ -23,6 +23,7 @@
 - ⌨️ Run commands
 - 🖱️ Interact with the UI
 - ⚙️ Change settings
+- 🏰 Large builds, from a lighthouse to a village
 
 > [!WARNING]
 > Early development. Automating the client may get you banned on servers with anticheat.
@@ -63,7 +64,7 @@ Open **Options > McMCP...** in game, or edit `config/mcmcp.toml`:
 
 - **Port** of the server, which only listens on `127.0.0.1`.
 - **Token**, off by default. If you require it, clients must send `Authorization: Bearer <token>`.
-- **Permissions**: switch off movement, menus, chat, commands, joining worlds or changing settings, or go read-only.
+- **Permissions**: switch off movement, menus, chat, commands, joining worlds, changing settings or building, or go read-only.
 - **Tools** can also be switched off one by one.
 
 Press **F10** at any time to take back control.
@@ -82,6 +83,17 @@ end
 ```
 
 Scripts are sandboxed (no files, network or Java), follow the same permissions as the tools, and stop with the panic key. They live in `config/mcmcp/scripts` and can be switched off in Options > McMCP.
+
+## Building
+
+Ask for what you want: *"build me a small viking village near here"*. The model plans it, writes it as a Lua script, flies the camera around to review it and fixes what it does not like.
+
+- You need to be in **creative**, with cheats enabled in singleplayer or operator on a server (blocks are placed there with `/fill` and `/setblock`).
+- Every edit can be undone, and there are checkpoints to go back to.
+- Existing builds can be protected, and chests and signs are left alone by default.
+- Regions can be saved as `.schem` files and built again later. They live in `config/mcmcp/schematics`.
+
+While the game is being controlled you will see it in the top left corner and your mouse is free.
 
 ## License
 
