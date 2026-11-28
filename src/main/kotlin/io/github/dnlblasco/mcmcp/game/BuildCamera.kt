@@ -6,11 +6,15 @@ import io.github.dnlblasco.mcmcp.tools.Frame
 import io.github.dnlblasco.mcmcp.tools.Viewpoint
 import io.github.dnlblasco.mcmcp.tools.ViewCamera
 import net.minecraft.client.Minecraft
+import java.util.Locale
 import net.minecraft.client.gui.screens.PauseScreen
+import net.minecraft.server.permissions.Permissions
+import net.minecraft.world.level.GameType
 
 /**
  * Looks at the world from anywhere with the game's main camera, so the player sees what is being looked at. The
- * camera flies to the viewpoint, takes the picture and goes back. The player itself does not move.
+ * camera flies to the viewpoint and takes the picture. A player in creative who may use commands is then left there,
+ * flying, so they can watch what gets built next. Otherwise the camera goes back to them.
  */
 class BuildCamera(
     private val client: Minecraft,
@@ -37,9 +41,36 @@ class BuildCamera(
             }
             // Time for the game to build the chunks that have just come into view.
             Thread.sleep(SETTLE_MS)
-            return screen.capture(hideHud = true)
+            val frame = screen.capture(hideHud = true)
+            if (ControlState.enabled) leavePlayerAt(viewpoint)
+            return frame
         } finally {
             bridge.call { ControlState.cameraPose = null }
+        }
+    }
+
+    private fun leavePlayerAt(pose: Viewpoint) {
+        val feet = bridge.call {
+            val player = client.player ?: return@call null
+            if (client.gameMode?.playerMode != GameType.CREATIVE || !player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) return@call null
+            player.abilities.flying = true
+            player.onUpdateAbilities()
+            val y = pose.y - player.eyeHeight
+            val (yaw, pitch) = pose.yaw.toFloat() to pose.pitch.toFloat()
+            val server = client.singleplayerServer
+            if (server != null) {
+                val id = player.uuid
+                server.execute { server.playerList.getPlayer(id)?.connection?.teleport(pose.x, y, pose.z, yaw, pitch) }
+            } else {
+                client.connection?.sendCommand(String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f %.1f %.1f", pose.x, y, pose.z, yaw, pitch))
+            }
+            y
+        } ?: return
+        // The camera stays put until the player has arrived, or it would jump back for a moment.
+        repeat(20) {
+            val arrived = bridge.call { client.player?.position()?.distanceToSqr(pose.x, feet, pose.z)?.let { it < 1 } ?: true }
+            if (arrived) return
+            Thread.sleep(50)
         }
     }
 

@@ -253,6 +253,14 @@ object McMcpGameTest : FabricClientGameTest {
         check(!view["isError"].asBoolean && view.getAsJsonArray("content").size() == 2) { view }
         check(context.computeOnClient<Boolean, RuntimeException> { ControlState.cameraPose == null }) { "the camera was not given back" }
 
+        game.json("player_get").let { check(it.getAsJsonObject("position")["y"].asDouble < 240) { it } }
+        check(!game.call("build_view", """{"position":[20,250,20],"target":[45,210,45],"max_width":320}""")["isError"].asBoolean)
+        context.waitTicks(20)
+        game.json("player_get").getAsJsonObject("position").let {
+            check(it["x"].asDouble in 19.5..21.5 && it["y"].asDouble in 247.5..250.5 && it["z"].asDouble in 19.5..21.5) { "the player should be left at the viewpoint: $it" }
+        }
+        check(context.computeOnClient<Boolean, RuntimeException> { it.player!!.abilities.flying }) { "the player should be flying" }
+
         // The way blocks are placed on a multiplayer server.
         val buildWorld = McMcpClient.buildWorld!!
         buildWorld.forceCommands = true

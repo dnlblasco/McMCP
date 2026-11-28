@@ -60,8 +60,8 @@ private fun JsonObject.box(): Box = Box.of(
 fun buildViewTools(session: BuildSession, source: () -> BlockSource, camera: ViewCamera, schematics: Schematics): List<Tool> = listOf(
     SessionlessTool(
         "build_view",
-        "Look at a build from any angle and get the picture. The game's camera flies there on the player's screen and comes " +
-            "back; the player does not move. Either give a preset with the build's corners (from, to), which frames the whole " +
+        "Look at a build from any angle and get the picture. The game's camera flies there on the player's screen. In creative with " +
+            "permission to use commands the player is left there, flying, so they can watch what you build next; otherwise the camera comes back. Either give a preset with the build's corners (from, to), which frames the whole " +
             "build, or give position and target for a close-up of a detail or an interior. front looks at the south (+z) face.",
         schema {
             property("preset", "string", "Standard angle, framing the region from..to.", options = PRESETS.keys.toList())
