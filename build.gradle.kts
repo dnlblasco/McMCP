@@ -7,6 +7,8 @@ val minecraftVersion = property("minecraft_version").toString()
 // The source directory with the calls that differ between Minecraft versions.
 val compatVersion = if (minecraftVersion.startsWith("26.1")) "26.1" else minecraftVersion
 
+base.archivesName = "mcmcp-fabric-" + if (compatVersion == "26.1") "26.1.x" else minecraftVersion
+
 kotlin.sourceSets.main {
     kotlin.srcDir("src/compat/$compatVersion/kotlin")
 }
@@ -58,4 +60,11 @@ fabricApi {
 
 tasks.jar {
     from("LICENSE")
+}
+
+// -Psmoke runs the client in a throwaway directory of its own, one per Minecraft version.
+if (hasProperty("smoke")) {
+    loom.runs.named("client") {
+        runDir = "build/smoke/$minecraftVersion"
+    }
 }

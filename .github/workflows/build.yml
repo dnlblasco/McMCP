@@ -33,6 +33,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and test
         run: ./gradlew build -Pversion=${{ steps.version.outputs.version }}
+      - name: Build for the other Minecraft versions
+        run: |
+          for target in "26.3 0.169.4+26.3" "26.2 0.161.2+26.2" "26.1.2 0.155.5+26.1.2"; do
+            set -- $target
+            ./gradlew assemble -Pversion=${{ steps.version.outputs.version }} -Pminecraft_version=$1 -Pfabric_api_version=$2
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: mcmcp
