@@ -155,7 +155,11 @@ private class McMcpToolsScreen(
         val rowHeight = ((height - 36) / rows).coerceAtMost(22)
         tools.forEachIndexed { index, tool ->
             addRenderableWidget(
+                //#if MC >= 12111
                 CycleButton.booleanBuilder(Component.literal(tool), Component.literal("§8$tool (off)"), tool !in disabled)
+                //#else
+                //$$ CycleButton.booleanBuilder(Component.literal(tool), Component.literal("§8$tool (off)")).withInitialValue(tool !in disabled)
+                //#endif
                     .displayOnlyValue()
                     .create(left + index % columns * cell, 6 + index / columns * rowHeight, cell - 2, rowHeight - 1, Component.literal(tool)) { _, enabled ->
                         if (enabled) disabled -= tool else disabled += tool

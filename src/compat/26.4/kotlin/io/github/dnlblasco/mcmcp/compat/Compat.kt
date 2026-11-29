@@ -15,7 +15,9 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.renderer.GameRenderer
+import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.chat.Component
+import net.minecraft.server.permissions.Permissions
 import net.minecraft.resources.Identifier
 
 /** The calls that differ between Minecraft versions, as they are in 26.4. */
@@ -45,6 +47,8 @@ object Compat {
     fun setPanoramic(client: Minecraft, enabled: Boolean) {
         if (enabled) mainCamera(client).enablePanoramicMode() else mainCamera(client).disablePanoramicMode()
     }
+
+    fun canUseCommands(player: LocalPlayer): Boolean = player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)
 
     fun onHud(id: String, draw: (GuiGraphicsExtractor) -> Unit) {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("mcmcp", id)) { draw(it) }

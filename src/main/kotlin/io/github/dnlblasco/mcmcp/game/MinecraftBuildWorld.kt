@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import com.mojang.brigadier.exceptions.CommandSyntaxException
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
 import io.github.dnlblasco.mcmcp.builder.Applied
@@ -21,7 +22,6 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.resources.ResourceKey
-import net.minecraft.server.permissions.Permissions
 import net.minecraft.world.level.GameType
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
@@ -88,7 +88,7 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
                     "Ask the user to switch to creative. Do not change the game mode unless they tell you to.",
             )
         }
-        if (!player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
+        if (!Compat.canUseCommands(player)) {
             throw ToolException(
                 if (client.singleplayerServer != null) {
                     "Building needs commands to be allowed in this world. The user can turn on Allow Commands when creating the world or in Open to LAN."

@@ -53,6 +53,10 @@ dependencies {
 
 // Plain renames between versions, applied to every source file for versions older than the number.
 val renames = listOf(
+    12111 to ("resources.Identifier" to "resources.ResourceLocation"),
+    12111 to ("Identifier.tryParse" to "ResourceLocation.tryParse"),
+    12111 to ("Identifier.fromNamespaceAndPath" to "ResourceLocation.fromNamespaceAndPath"),
+    12111 to (".identifier()" to ".location()"),
     260100 to ("GuiGraphicsExtractor" to "GuiGraphics"),
     260100 to ("graphics.text(" to "graphics.drawString("),
     260100 to ("handleContainerInput" to "handleInventoryMouseClick"),

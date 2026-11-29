@@ -16,8 +16,14 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.renderer.GameRenderer
+//#if MC >= 12111
 import net.minecraft.client.renderer.PanoramicScreenshotParameters
+//#endif
+import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.chat.Component
+//#if MC >= 12111
+import net.minecraft.server.permissions.Permissions
+//#endif
 import net.minecraft.resources.Identifier
 
 /** The calls that differ between Minecraft versions, for 1.21.11 and older. */
@@ -44,6 +50,13 @@ object Compat {
 
     fun characterEvent(codePoint: Int): CharacterEvent = CharacterEvent(codePoint, 0)
 
+    fun canUseCommands(player: LocalPlayer): Boolean =
+        //#if MC >= 12111
+        player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)
+        //#else
+        //$$ player.hasPermissions(2)
+        //#endif
+
     fun onHud(id: String, draw: (GuiGraphics) -> Unit) {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("mcmcp", id)) { graphics, _ -> draw(graphics) }
     }
@@ -55,8 +68,12 @@ object Compat {
     fun mainRenderTarget(client: Minecraft): RenderTarget = client.mainRenderTarget
 
     fun setPanoramic(client: Minecraft, enabled: Boolean) {
+        //#if MC >= 12111
         val forward = client.player?.lookAngle?.toVector3f()
         client.gameRenderer.setPanoramicScreenshotParameters(if (enabled && forward != null) PanoramicScreenshotParameters(forward) else null)
+        //#else
+        //$$ client.gameRenderer.setPanoramicMode(enabled)
+        //#endif
     }
 
     fun validate(option: OptionInstance<Any>, value: Any): Optional<Any> {

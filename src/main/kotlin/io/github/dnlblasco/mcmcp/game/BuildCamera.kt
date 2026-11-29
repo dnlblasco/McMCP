@@ -9,7 +9,6 @@ import io.github.dnlblasco.mcmcp.tools.ViewCamera
 import net.minecraft.client.Minecraft
 import java.util.Locale
 import net.minecraft.client.gui.screens.PauseScreen
-import net.minecraft.server.permissions.Permissions
 import net.minecraft.world.level.GameType
 
 /**
@@ -53,7 +52,7 @@ class BuildCamera(
     private fun leavePlayerAt(pose: Viewpoint) {
         val feet = bridge.call {
             val player = client.player ?: return@call null
-            if (client.gameMode?.playerMode != GameType.CREATIVE || !player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) return@call null
+            if (client.gameMode?.playerMode != GameType.CREATIVE || !Compat.canUseCommands(player)) return@call null
             player.abilities.flying = true
             player.onUpdateAbilities()
             val y = pose.y - player.eyeHeight
