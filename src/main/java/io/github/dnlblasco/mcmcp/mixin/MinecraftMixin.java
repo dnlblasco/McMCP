@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(Minecraft.class)
 abstract class MinecraftMixin {
+    //#if MC >= 260100
     /** Keeps the game running when the window loses focus while it is being controlled. */
     @ModifyExpressionValue(
             method = "*",
@@ -15,6 +16,7 @@ abstract class MinecraftMixin {
     private boolean mcmcp$pauseOnLostFocus(boolean original) {
         return original && !ControlState.isControlling();
     }
+    //#endif
 
     /** A held attack only continues while the mouse is grabbed, which never happens in the background. */
     @ModifyExpressionValue(

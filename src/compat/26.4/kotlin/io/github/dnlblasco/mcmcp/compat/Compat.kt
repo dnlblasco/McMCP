@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Overlay
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.renderer.GameRenderer
 import net.minecraft.network.chat.Component
@@ -38,6 +39,12 @@ object Compat {
     fun showOverlayMessage(client: Minecraft, message: Component) = client.gui.hud.setOverlayMessage(message, false)
 
     fun enterKey(): KeyEvent = KeyEvent(InputConstants.KEY_RETURN, InputConstants.KEY_RETURN, 0, false)
+
+    fun characterEvent(codePoint: Int): CharacterEvent = CharacterEvent(codePoint)
+
+    fun setPanoramic(client: Minecraft, enabled: Boolean) {
+        if (enabled) mainCamera(client).enablePanoramicMode() else mainCamera(client).disablePanoramicMode()
+    }
 
     fun onHud(id: String, draw: (GuiGraphicsExtractor) -> Unit) {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("mcmcp", id)) { draw(it) }

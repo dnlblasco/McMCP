@@ -33,7 +33,7 @@ class OffscreenCamera(private val client: Minecraft, private val bridge: ClientB
         try {
             ControlState.cameraHeight = freeHeight(height)
             renderer.setRenderBlockOutline(false)
-            camera.enablePanoramicMode()
+            Compat.setPanoramic(client, true)
             player.yRot = yaw.toFloat()
             player.xRot = pitch.toFloat()
             player.yRotO = player.yRot
@@ -53,7 +53,7 @@ class OffscreenCamera(private val client: Minecraft, private val bridge: ClientB
             player.xRot = xRot
             player.yRotO = yRotO
             player.xRotO = xRotO
-            camera.disablePanoramicMode()
+            Compat.setPanoramic(client, false)
             renderer.setRenderBlockOutline(true)
             // Put the camera back where the next regular frame expects it.
             Compat.prepareFrame(renderer)

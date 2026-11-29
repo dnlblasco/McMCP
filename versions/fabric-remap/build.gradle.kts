@@ -1,0 +1,197 @@
+// Fabric builds for the obfuscated versions of Minecraft (1.21.11 and older), from the same sources as the main build.
+//
+//   ./gradlew -p versions/fabric-remap build -Pmc=1.21.11
+//
+// The sources go through a small preprocessor first. Code for other versions is kept in comments:
+//
+//   //#if MC >= 12109
+//   modernCall()
+//   //#else
+//   //$$ olderCall()
+//   //#endif
+//
+// MC is the version as a number: 1.21.11 is 12111, 1.20 is 12000, 26.4 is 260400.
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("net.fabricmc.fabric-loom-remap") version "1.20.2"
+    kotlin("jvm") version "2.5.0"
+}
+
+val mc = (findProperty("mc") ?: "1.21.11").toString()
+val mcNumber = mc.split(".").map(String::toInt).let { it[0].let { major -> if (major == 1) 0 else major * 10000 } + it[1] * 100 + it.getOrElse(2) { 0 } }
+    .let { if (mc.startsWith("1.")) 10000 + it else it }
+val fabricApis = file("fabric-api.properties").readLines()
+    .filter { "=" in it }
+    .associate { it.substringBefore("=") to it.substringAfter("=") }
+val fabricApi = fabricApis[mc] ?: error("No Fabric API version for $mc in fabric-api.properties")
+val javaVersion = when {
+    mcNumber >= 12005 -> 21
+    mcNumber >= 11800 -> 17
+    mcNumber >= 11700 -> 16
+    else -> 8
+}
+
+version = (findProperty("modVersion") ?: "0.1.0").toString()
+group = "io.github.dnlblasco"
+base.archivesName = "mcmcp-fabric-$mc"
+layout.buildDirectory = file("build/$mc")
+
+repositories {
+    maven("https://repo.blueva.net/releases") { content { includeGroup("net.blueva") } }
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:$mc")
+    mappings(loom.officialMojangMappings())
+    modImplementation("net.fabricmc:fabric-loader:0.20.1")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApi")
+    modImplementation("net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0")
+    implementation("net.blueva:luak-core-jvm:26.14")
+    include("net.blueva:luak-core-jvm:26.14")
+}
+
+// Plain renames between versions, applied to every source file for versions older than the number.
+val renames = listOf(
+    260100 to ("GuiGraphicsExtractor" to "GuiGraphics"),
+    260100 to ("graphics.text(" to "graphics.drawString("),
+    260100 to ("handleContainerInput" to "handleInventoryMouseClick"),
+    260100 to ("ContainerInput" to "ClickType"),
+    260100 to ("client.keymapping.v1.KeyMappingHelper" to "client.keybinding.v1.KeyBindingHelper"),
+    260100 to ("KeyMappingHelper.registerKeyMapping" to "KeyBindingHelper.registerKeyBinding"),
+    260100 to ("KeyMappingHelper" to "KeyBindingHelper"),
+    260100 to ("Screens.getWidgets" to "Screens.getButtons"),
+    260100 to ("\"alignWithEntity\"" to "\"setup\""),
+).filter { mcNumber < it.first }.map { it.second }
+
+fun rename(text: String): String = renames.fold(text) { result, (from, to) -> result.replace(from, to) }
+
+fun preprocess(text: String, name: String): String {
+    class Frame(val parentActive: Boolean, var taken: Boolean, var active: Boolean)
+
+    fun evaluate(condition: String): Boolean = condition.split("||").any { alternative ->
+        alternative.split("&&").all { term ->
+            val match = Regex("""^\s*MC\s*(>=|<=|==|!=|<|>)\s*(\d+)\s*$""").find(term) ?: error("$name: cannot read condition '$condition'")
+            val value = match.groupValues[2].toInt()
+            when (match.groupValues[1]) {
+                ">=" -> mcNumber >= value
+                "<=" -> mcNumber <= value
+                "==" -> mcNumber == value
+                "!=" -> mcNumber != value
+                "<" -> mcNumber < value
+                else -> mcNumber > value
+            }
+        }
+    }
+
+    val stack = ArrayDeque<Frame>()
+    return text.replace("\r\n", "\n").split("\n").joinToString("\n") { line ->
+        val trimmed = line.trimStart()
+        val active = stack.all { it.active }
+        when {
+            trimmed.startsWith("//#if ") -> {
+                val result = evaluate(trimmed.removePrefix("//#if "))
+                stack.addLast(Frame(active, result, result))
+                ""
+            }
+            trimmed.startsWith("//#elseif ") -> {
+                val frame = stack.last()
+                frame.active = !frame.taken && evaluate(trimmed.removePrefix("//#elseif "))
+                frame.taken = frame.taken || frame.active
+                ""
+            }
+            trimmed.startsWith("//#else") -> {
+                val frame = stack.last()
+                frame.active = !frame.taken
+                frame.taken = true
+                ""
+            }
+            trimmed.startsWith("//#endif") -> {
+                stack.removeLast()
+                ""
+            }
+            !active -> ""
+            trimmed.startsWith("//$$") -> line.replaceFirst(Regex("""//\$\$ ?"""), "")
+            else -> line
+        }
+    }.also { check(stack.isEmpty()) { "$name: //#if without //#endif" } }
+}
+
+val root = rootDir.resolve("../..").normalize()
+val preprocessSources by tasks.registering {
+    val inputDirs = listOf(root.resolve("src/main"), file("src"))
+    val output = layout.buildDirectory.dir("preprocessed")
+    val number = mcNumber
+    inputDirs.forEach { inputs.dir(it) }
+    inputs.property("mc", number)
+    outputs.dir(output)
+    doLast {
+        val out = output.get().asFile
+        out.deleteRecursively()
+        // Files in this build's own src replace files with the same path in the main sources.
+        for (dir in inputDirs) {
+            dir.walkTopDown().filter { it.isFile }.forEach { source ->
+                val target = out.resolve(source.relativeTo(dir))
+                target.parentFile.mkdirs()
+                if (source.extension in setOf("kt", "java", "json")) {
+                    target.writeText(rename(preprocess(source.readText(), source.name)))
+                } else {
+                    source.copyTo(target, overwrite = true)
+                }
+            }
+        }
+    }
+}
+
+val preprocessed = layout.buildDirectory.dir("preprocessed")
+sourceSets.main {
+    java.setSrcDirs(listOf(preprocessed.map { it.dir("java") }))
+    resources.setSrcDirs(listOf(preprocessed.map { it.dir("resources") }))
+}
+kotlin.sourceSets.main {
+    kotlin.setSrcDirs(listOf(preprocessed.map { it.dir("kotlin") }, preprocessed.map { it.dir("java") }))
+}
+tasks.matching { it.name in setOf("compileKotlin", "compileJava", "processResources", "sourcesJar") }.configureEach {
+    dependsOn(preprocessSources)
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+kotlin {
+    compilerOptions {
+        jvmTarget = if (javaVersion == 8) JvmTarget.JVM_1_8 else JvmTarget.fromTarget(javaVersion.toString())
+        freeCompilerArgs.add("-Xjdk-release=" + if (javaVersion == 8) "1.8" else javaVersion.toString())
+    }
+}
+tasks.withType<JavaCompile>().configureEach {
+    options.release = javaVersion
+}
+
+tasks.processResources {
+    val values = mapOf("version" to project.version.toString(), "minecraft" to mc)
+    val java = javaVersion
+    inputs.properties(values)
+    inputs.property("java", java)
+    filesMatching("fabric.mod.json") {
+        filter { line: String ->
+            line.replace("\"java\": \">=25\"", "\"java\": \">=$java\"")
+                .replace("\"fabricloader\": \">=0.20.1\"", "\"fabricloader\": \">=0.16.0\"")
+        }
+        expand(values)
+    }
+    filesMatching("mcmcp.mixins.json") {
+        filter { line: String -> line.replace("JAVA_25", "JAVA_$java").replace("\"MinecraftMixin\"", "\"MinecraftMixin\", \"GameRendererMixin\"") }
+    }
+}
+
+tasks.jar {
+    from(root.resolve("LICENSE"))
+}
+
+// -Psmoke runs the client in a throwaway directory of its own, one per Minecraft version.
+if (hasProperty("smoke")) {
+    loom.runs.named("client") {
+        runDir = "build/smoke/$mc"
+    }
+}

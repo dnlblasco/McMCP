@@ -21,7 +21,11 @@ abstract class CameraMixin {
     protected abstract void setRotation(float yaw, float pitch);
 
     @Inject(method = "alignWithEntity", at = @At("TAIL"))
+    //#if MC >= 260100
     private void mcmcp$raise(float partialTicks, CallbackInfo ci) {
+    //#else
+    //$$ private void mcmcp$raise(CallbackInfo ci) {
+    //#endif
         double[] pose = ControlState.cameraPose;
         if (pose != null) {
             setRotation((float) pose[3], (float) pose[4]);
