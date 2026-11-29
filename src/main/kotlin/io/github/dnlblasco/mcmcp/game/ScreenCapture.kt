@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.tools.Frame
@@ -28,13 +29,12 @@ class ScreenCapture(private val client: Minecraft, private val bridge: ClientBri
             throw ToolException("The Minecraft window is minimized, so nothing is being rendered. Restore it and try again.")
         }
         val result = CompletableFuture<Frame>()
-        val hud = client.gui.hud
-        if (hideHud && !hud.isHidden) {
-            hud.toggle()
+        if (hideHud && !Compat.isHudHidden(client)) {
+            Compat.setHudHidden(client, true)
             // Give the game time to render a frame without the HUD.
             delayed += Delayed(FRAME_SETTLE_TICKS) {
                 grab(result)
-                hud.toggle()
+                Compat.setHudHidden(client, false)
             }
         } else {
             grab(result)
@@ -44,7 +44,7 @@ class ScreenCapture(private val client: Minecraft, private val bridge: ClientBri
 
     private fun grab(result: CompletableFuture<Frame>) {
         try {
-            Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget()) { image ->
+            Screenshot.takeScreenshot(Compat.mainRenderTarget(client)) { image ->
                 try {
                     image.use { result.complete(Frame(it.width, it.height, it.pixels)) }
                 } catch (e: Throwable) {

@@ -16,7 +16,7 @@
   "mixins": ["mcmcp.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
-    "minecraft": "~26.4",
+    "minecraft": "${minecraft}",
     "java": ">=25",
     "fabric-api": "*",
     "fabric-language-kotlin": ">=1.14.4"

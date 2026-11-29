@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import com.mojang.blaze3d.platform.InputConstants
 import io.github.dnlblasco.mcmcp.bridge.TaskScheduler
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
@@ -23,7 +24,7 @@ fun registerPanicKey(scheduler: TaskScheduler): KeyMapping {
             KeyMapping.releaseAll()
         }
         val message = if (enabled) "McMCP control enabled" else "McMCP control disabled"
-        client.gui.hud.setOverlayMessage(Component.literal(message), false)
+        Compat.showOverlayMessage(client, Component.literal(message))
     }
 
     ClientTickEvents.END_CLIENT_TICK.register { client ->

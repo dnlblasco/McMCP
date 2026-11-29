@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.mojang.blaze3d.platform.InputConstants
@@ -23,7 +24,6 @@ import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.input.CharacterEvent
-import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.world.entity.player.Inventory
@@ -78,7 +78,7 @@ class ScreenController(
             if (field is EditBox) field.value = "" else (field as MultiLineEditBox).setValue("")
         }
         text.codePoints().forEach { field.charTyped(CharacterEvent(it)) }
-        if (submit) screen.keyPressed(KeyEvent(InputConstants.KEY_RETURN, InputConstants.KEY_RETURN, 0, false))
+        if (submit) screen.keyPressed(Compat.enterKey())
     }
 
     fun scroll(amount: Double, x: Double?, y: Double?): JsonObject = act {
@@ -102,7 +102,7 @@ class ScreenController(
     private fun act(guarded: Boolean = true, action: () -> Unit): JsonObject {
         // Buttons such as "Create New World" can keep the client thread busy for a long time.
         onClient {
-            client.gui.screen()?.let { screen ->
+            Compat.screen(client)?.let { screen ->
                 if (screen is PlayerOnlyScreen) throw ToolException("This is the McMCP settings screen, which only the player can use.")
                 if (guarded) checkPermissions(screen)
             }
@@ -129,7 +129,7 @@ class ScreenController(
     private fun <T> onClient(block: () -> T): T =
         bridge.callAsync(TIMEOUT) { CompletableFuture.completedFuture(block()) }
 
-    private fun requireScreen(): Screen = client.gui.screen() ?: throw ToolException("No screen is open.")
+    private fun requireScreen(): Screen = Compat.screen(client) ?: throw ToolException("No screen is open.")
 
     private fun elements(root: ContainerEventHandler): List<GuiEventListener> = root.children().flatMap { child ->
         val self = when {
@@ -150,7 +150,7 @@ class ScreenController(
         (element.x + element.width / 2.0) to (element.y + element.height / 2.0)
 
     private fun describeScreen(): JsonObject = JsonObject().apply {
-        val screen = client.gui.screen()
+        val screen = Compat.screen(client)
         addProperty("screen", screen?.javaClass?.simpleName)
         if (screen == null) return@apply
         if (screen is PlayerOnlyScreen) {

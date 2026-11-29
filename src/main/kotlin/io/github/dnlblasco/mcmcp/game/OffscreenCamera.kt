@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.tools.Camera
@@ -24,7 +25,7 @@ class OffscreenCamera(private val client: Minecraft, private val bridge: ClientB
         }
         val result = CompletableFuture<Frame>()
         val renderer = client.gameRenderer
-        val camera = renderer.mainCamera()
+        val camera = Compat.mainCamera(client)
         val yRot = player.yRot
         val xRot = player.xRot
         val yRotO = player.yRotO
@@ -37,10 +38,9 @@ class OffscreenCamera(private val client: Minecraft, private val bridge: ClientB
             player.xRot = pitch.toFloat()
             player.yRotO = player.yRot
             player.xRotO = player.xRot
-            renderer.update(DeltaTracker.ONE)
-            renderer.extract(DeltaTracker.ONE, true)
-            renderer.renderLevel()
-            Screenshot.takeScreenshot(renderer.mainRenderTarget()) { image ->
+            Compat.prepareFrame(renderer)
+            Compat.renderLevel(renderer)
+            Screenshot.takeScreenshot(Compat.mainRenderTarget(client)) { image ->
                 try {
                     image.use { result.complete(Frame(it.width, it.height, it.pixels)) }
                 } catch (e: Throwable) {
@@ -56,8 +56,7 @@ class OffscreenCamera(private val client: Minecraft, private val bridge: ClientB
             camera.disablePanoramicMode()
             renderer.setRenderBlockOutline(true)
             // Put the camera back where the next regular frame expects it.
-            renderer.update(DeltaTracker.ONE)
-            renderer.extract(DeltaTracker.ONE, true)
+            Compat.prepareFrame(renderer)
         }
         result
     }

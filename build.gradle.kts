@@ -3,6 +3,14 @@ plugins {
     kotlin("jvm")
 }
 
+val minecraftVersion = property("minecraft_version").toString()
+// The source directory with the calls that differ between Minecraft versions.
+val compatVersion = if (minecraftVersion.startsWith("26.1")) "26.1" else minecraftVersion
+
+kotlin.sourceSets.main {
+    kotlin.srcDir("src/compat/$compatVersion/kotlin")
+}
+
 repositories {
     maven("https://repo.blueva.net/releases") { content { includeGroup("net.blueva") } }
 }
@@ -26,10 +34,13 @@ java {
 }
 
 tasks.processResources {
-    val version = project.version.toString()
-    inputs.property("version", version)
+    val values = mapOf(
+        "version" to project.version.toString(),
+        "minecraft" to if (compatVersion == "26.1") "~26.1" else "~$minecraftVersion",
+    )
+    inputs.properties(values)
     filesMatching("fabric.mod.json") {
-        expand("version" to version)
+        expand(values)
     }
 }
 

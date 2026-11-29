@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.tools.GameSettings
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
@@ -52,7 +53,7 @@ class SettingsController(private val client: Minecraft) : GameSettings {
         val parsed = typed.codec().parse(JsonOps.INSTANCE, value)
         val candidate = parsed.result().orElse(null)
         // OptionInstance.set() silently resets invalid values to the default, so validate before calling it.
-        val valid = candidate?.let { typed.values().validateValue(it) } ?: Optional.empty()
+        val valid = candidate?.let { Compat.validate(typed, it) } ?: Optional.empty()
         if (!valid.isPresent) {
             val detail = parsed.error().map { " (${it.message()})" }.orElse("")
             throw ToolException("$value is not a valid value for '$name'$detail. It accepts ${accepted(option)}. Current value: ${encode(option)}.")

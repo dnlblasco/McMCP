@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import com.google.gson.JsonObject
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
 import io.github.dnlblasco.mcmcp.bridge.ClientTimeoutException
@@ -39,7 +40,7 @@ class Navigator(
     fun goTo(x: Int, y: Int?, z: Int, range: Int, timeoutSeconds: Int): JsonObject = try {
         bridge.callAsync(Duration.ofSeconds(timeoutSeconds + 10L)) {
             requirePlayer()
-            if (client.gui.screen() is PauseScreen) client.gui.setScreen(null)
+            if (Compat.screen(client) is PauseScreen) Compat.setScreen(client, null)
             requireNoScreen()
             scheduler.start(Walk(Goal(x, y, z, range), timeoutSeconds * 20))
         }
@@ -52,7 +53,7 @@ class Navigator(
         ?: throw ToolException("No world is loaded. Use world_open or server_connect first.")
 
     private fun requireNoScreen() {
-        client.gui.screen()?.let {
+        Compat.screen(client)?.let {
             throw ToolException("A screen is open (${it.javaClass.simpleName}), so the player cannot act in the world until it is closed.")
         }
     }
@@ -71,7 +72,7 @@ class Navigator(
             val level = client.level!!
             if (startHealth < 0) startHealth = player.health
             ticks++
-            client.gui.screen()?.let { return result(player, "a screen opened (${it.javaClass.simpleName})") }
+            Compat.screen(client)?.let { return result(player, "a screen opened (${it.javaClass.simpleName})") }
             if (player.health < startHealth - 0.5f) return result(player, "the player took damage")
             if (ticks > timeoutTicks) return result(player, "timeout, call goto again to keep going")
 

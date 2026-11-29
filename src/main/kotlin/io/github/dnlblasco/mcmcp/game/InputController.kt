@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.tools.Input
 import com.google.gson.JsonObject
 import com.mojang.blaze3d.platform.InputConstants
@@ -123,8 +124,8 @@ class InputController(
     private fun openGameMenu(): JsonObject = bridge.call {
         requirePlayer()
         requireNoScreen()
-        client.gui.setPauseScreen(false, false)
-        JsonObject().apply { addProperty("screen", client.gui.screen()?.javaClass?.simpleName) }
+        Compat.openPauseMenu(client)
+        JsonObject().apply { addProperty("screen", Compat.screen(client)?.javaClass?.simpleName) }
     }
 
     private fun pressBoundKey(action: String?, keyName: String?, holdMs: Int): JsonObject = run {
@@ -156,7 +157,7 @@ class InputController(
 
             override fun result(player: LocalPlayer) = JsonObject().apply {
                 add("actions", com.google.gson.JsonArray().apply { bound.forEach { add(it.name) } })
-                addProperty("screen", client.gui.screen()?.javaClass?.simpleName)
+                addProperty("screen", Compat.screen(client)?.javaClass?.simpleName)
             }
         }
     }
@@ -248,7 +249,7 @@ class InputController(
                 press(player)
             }
             // A screen opening mid-action (inventory, death) ends the input.
-            if (now - SETTLE_TICKS >= holdTicks || client.gui.screen() != null || (now > SETTLE_TICKS && isDone())) {
+            if (now - SETTLE_TICKS >= holdTicks || Compat.screen(client) != null || (now > SETTLE_TICKS && isDone())) {
                 release()
                 releasedAt = now
             } else {
@@ -265,7 +266,7 @@ class InputController(
     private fun run(create: () -> TickTask<JsonObject>): JsonObject = try {
         bridge.callAsync(MAX_ACTION_TIME) {
             requirePlayer()
-            if (client.gui.screen() is PauseScreen) client.gui.setScreen(null)
+            if (Compat.screen(client) is PauseScreen) Compat.setScreen(client, null)
             requireNoScreen()
             scheduler.start(create())
         }
@@ -278,7 +279,7 @@ class InputController(
         ?: throw ToolException("No world is loaded. Use world_open or server_connect first.")
 
     private fun requireNoScreen() {
-        client.gui.screen()?.let {
+        Compat.screen(client)?.let {
             throw ToolException("A screen is open (${it.javaClass.simpleName}), so the player cannot act in the world until it is closed.")
         }
     }

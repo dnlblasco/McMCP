@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import com.google.gson.JsonObject
 import net.minecraft.SharedConstants
 import net.minecraft.client.Minecraft
@@ -16,9 +17,9 @@ fun readGameStatus(client: Minecraft): JsonObject = JsonObject().apply {
         },
     )
     if (client.level != null && server != null) addProperty("server", server.ip)
-    addProperty("screen", client.gui.screen()?.javaClass?.simpleName)
-    disconnectReason(client.gui.screen())?.let { addProperty("disconnect_reason", it) }
-    addProperty("overlay", client.gui.overlay()?.javaClass?.simpleName)
+    addProperty("screen", Compat.screen(client)?.javaClass?.simpleName)
+    disconnectReason(Compat.screen(client))?.let { addProperty("disconnect_reason", it) }
+    addProperty("overlay", Compat.overlay(client)?.javaClass?.simpleName)
     addProperty("window_focused", client.window.isFocused)
     addProperty("control_enabled", ControlState.enabled)
     addProperty("fps", client.fps)

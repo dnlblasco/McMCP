@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.tools.SessionControl
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
@@ -76,10 +77,10 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
 
         val initial = bridge.call {
             requireNoWorld()
-            TitleScreen().also { client.gui.setScreen(it) }
+            TitleScreen().also { Compat.setScreen(client, it) }
         }
         // Not awaited: opening a world can keep the client thread busy for longer than the bridge timeout.
-        client.execute { client.createWorldOpenFlows().openWorld(id) { client.gui.setScreen(TitleScreen()) } }
+        client.execute { client.createWorldOpenFlows().openWorld(id) { Compat.setScreen(client, TitleScreen()) } }
 
         awaitWorld(timeout, initial) { screen ->
             "The game is asking for confirmation before opening the world (${describe(screen)}). " +
@@ -99,7 +100,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
             ServerList(client).apply { load() }.get(address)?.let { data.copyFrom(it) }
             data.setResourcePackStatus(if (acceptResourcePacks) ServerPackStatus.ENABLED else ServerPackStatus.DISABLED)
             val title = TitleScreen()
-            client.gui.setScreen(title)
+            Compat.setScreen(client, title)
             ConnectScreen.startConnecting(title, client, ServerAddress.parseString(address), data, false, null)
             title
         }
@@ -138,7 +139,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
     /** Null while the client thread is too busy to answer, which is normal while loading. */
     private fun snapshot(): Snapshot? = try {
         bridge.call {
-            val screen = client.gui.screen()
+            val screen = Compat.screen(client)
             val loading = screen?.javaClass?.simpleName == "LevelLoadingScreen"
             Snapshot(client.level != null && client.player != null && !loading, screen)
         }
@@ -179,7 +180,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
             client.disconnectFromWorld(Component.literal("Disconnected"))
             return
         }
-        val screen = client.gui.screen()
+        val screen = Compat.screen(client)
         if (screen is ConnectScreen) {
             fun field(name: String) = ConnectScreen::class.java.getDeclaredField(name).apply { isAccessible = true }
             synchronized(screen) {
@@ -192,7 +193,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
             // A prompt during login or configuration still has a live connection behind it.
             client.connection?.connection?.disconnect(ConnectScreen.ABORT_CONNECTION)
         }
-        client.gui.setScreen(TitleScreen())
+        Compat.setScreen(client, TitleScreen())
     }
 
     private companion object {

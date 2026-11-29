@@ -1,13 +1,12 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.Identifier
 
 /**
  * Tells the player that the game is being controlled and how to stop it, and frees the mouse meanwhile so that
@@ -16,7 +15,7 @@ import net.minecraft.resources.Identifier
 fun registerControlIndicator(panicKey: KeyMapping) {
     fun draw(graphics: GuiGraphicsExtractor) {
         val client = Minecraft.getInstance()
-        if (!ControlState.isActive || client.gui.hud.isHidden) return
+        if (!ControlState.isActive || Compat.isHudHidden(client)) return
         val font = client.font
         val title = Component.literal("AI is controlling Minecraft")
         val hint = if (panicKey.isUnbound) {
@@ -33,10 +32,10 @@ fun registerControlIndicator(panicKey: KeyMapping) {
         graphics.text(font, hint, 10, 20, 0xFFAAAAAA.toInt())
     }
 
-    HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("mcmcp", "control_indicator")) { draw(it) }
+    Compat.onHud("control_indicator", ::draw)
     // The HUD is not drawn in the main menu or behind most screens.
     ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
-        ScreenEvents.afterExtract(screen).register { _, graphics -> draw(graphics) }
+        Compat.onScreenDrawn(screen, ::draw)
     }
 
     var released = false
@@ -47,7 +46,7 @@ fun registerControlIndicator(panicKey: KeyMapping) {
             released = true
         } else if (released) {
             released = false
-            if (client.isWindowActive && client.level != null && client.gui.screen() == null) mouse.grabMouse()
+            if (client.isWindowActive && client.level != null && Compat.screen(client) == null) mouse.grabMouse()
         }
     }
 }

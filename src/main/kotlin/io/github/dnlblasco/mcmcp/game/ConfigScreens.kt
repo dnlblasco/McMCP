@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.protocol.Category
 import io.github.dnlblasco.mcmcp.transport.ServerConfig
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
@@ -27,7 +28,7 @@ fun registerConfigButton(access: () -> ConfigAccess?) {
         val config = access()
         if (screen is OptionsScreen && config != null) {
             Screens.getWidgets(screen).add(
-                Button.builder(Component.literal("McMCP...")) { client.gui.setScreen(McMcpConfigScreen(client, screen, config)) }
+                Button.builder(Component.literal("McMCP...")) { Compat.setScreen(client, McMcpConfigScreen(client, screen, config)) }
                     .bounds(width - 84, 6, 78, 20)
                     .build(),
             )
@@ -117,7 +118,7 @@ class McMcpConfigScreen(
             draft.disabledTools.clear()
             rebuildWidgets()
         }
-        button("Tools...", left + 212, y, 98) { client.gui.setScreen(McMcpToolsScreen(client, this, draft.disabledTools)) }
+        button("Tools...", left + 212, y, 98) { Compat.setScreen(client, McMcpToolsScreen(client, this, draft.disabledTools)) }
 
         y += 24
         button("Done", left, y) { save() }
@@ -137,7 +138,7 @@ class McMcpConfigScreen(
         if (error != null) show(error) else onClose()
     }
 
-    override fun onClose() = client.gui.setScreen(parent)
+    override fun onClose() = Compat.setScreen(client, parent)
 }
 
 private class McMcpToolsScreen(
@@ -166,5 +167,5 @@ private class McMcpToolsScreen(
         )
     }
 
-    override fun onClose() = client.gui.setScreen(parent)
+    override fun onClose() = Compat.setScreen(client, parent)
 }

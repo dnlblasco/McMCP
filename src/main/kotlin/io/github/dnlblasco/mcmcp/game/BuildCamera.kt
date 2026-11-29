@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.tools.Frame
@@ -25,9 +26,9 @@ class BuildCamera(
     override fun capture(viewpoint: Viewpoint): Frame {
         val start = bridge.call {
             if (client.level == null || client.player == null) throw ToolException("No world is loaded. Use world_open or server_connect first.")
-            if (client.gui.screen() is PauseScreen) client.gui.setScreen(null)
-            client.gui.screen()?.let { throw ToolException("A screen is open (${it.javaClass.simpleName}), close it to look at the world.") }
-            val camera = client.gameRenderer.mainCamera()
+            if (Compat.screen(client) is PauseScreen) Compat.setScreen(client, null)
+            Compat.screen(client)?.let { throw ToolException("A screen is open (${it.javaClass.simpleName}), close it to look at the world.") }
+            val camera = Compat.mainCamera(client)
             val position = camera.position()
             val player = client.player!!
             Viewpoint(position.x, position.y, position.z, player.yRot.toDouble(), player.xRot.toDouble())
