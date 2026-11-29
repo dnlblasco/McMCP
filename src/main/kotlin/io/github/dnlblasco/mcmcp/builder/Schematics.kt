@@ -9,6 +9,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.util.stream.Collectors
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
@@ -22,7 +23,7 @@ class Schematics(private val directory: Path, private val dataVersion: () -> Int
                 .filter { it.endsWith(SUFFIX) && NAME.matches(it.removeSuffix(SUFFIX)) }
                 .map { it.removeSuffix(SUFFIX) }
                 .sorted()
-                .toList()
+                .collect(Collectors.toList())
         }
     }
 

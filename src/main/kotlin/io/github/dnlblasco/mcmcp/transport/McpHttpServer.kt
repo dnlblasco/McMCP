@@ -2,6 +2,8 @@ package io.github.dnlblasco.mcmcp.transport
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.URI
@@ -34,7 +36,14 @@ class McpHttpServer(
             Thread(task, "McMCP-HTTP").apply { isDaemon = true }
         }
         http.executor = pool
-        http.createContext("/") { exchange -> exchange.use(::handle) }
+        http.createContext("/") { exchange -> 
+            // HttpExchange only became AutoCloseable after Java 8.
+            try {
+                handle(exchange)
+            } finally {
+                exchange.close()
+            }
+         }
         http.start()
         server = http
         executor = pool
@@ -63,13 +72,24 @@ class McpHttpServer(
                 exchange.reply(405)
             }
             else -> {
-                val body = exchange.requestBody.readNBytes(MAX_BODY_BYTES + 1)
+                val body = readAtMost(exchange.requestBody, MAX_BODY_BYTES + 1)
                 if (body.size > MAX_BODY_BYTES) return exchange.reply(413)
                 val response = handler(body.toString(Charsets.UTF_8)) ?: return exchange.reply(202)
                 exchange.responseHeaders.set("Content-Type", "application/json")
                 exchange.reply(200, response.toByteArray())
             }
         }
+    }
+
+    private fun readAtMost(input: InputStream, limit: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (out.size() < limit) {
+            val read = input.read(buffer, 0, minOf(buffer.size, limit - out.size()))
+            if (read < 0) break
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
     }
 
     private fun isAllowedHost(host: String?) =

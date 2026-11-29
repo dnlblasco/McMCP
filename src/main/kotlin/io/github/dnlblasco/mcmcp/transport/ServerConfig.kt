@@ -19,8 +19,7 @@ class ServerConfig(
     fun save(path: Path) {
         fun list(values: Set<String>) = values.sorted().joinToString(prefix = "[", postfix = "]", transform = ::tomlString)
         Files.createDirectories(path.toAbsolutePath().parent)
-        Files.writeString(
-            path,
+        Files.write(path,
             """
             |# McMCP configuration. It can also be edited in game: Options > McMCP...
             |# Changes made to this file by hand are read when the game starts.
@@ -37,7 +36,7 @@ class ServerConfig(
             |
             |# Individual tools to switch off, for example ["goto", "command_run"].
             |disabledTools = ${list(disabledTools)}
-            |""".trimMargin(),
+            |""".trimMargin().toByteArray(Charsets.UTF_8),
         )
     }
 
@@ -53,7 +52,7 @@ class ServerConfig(
 
             val stored = if (Files.exists(path)) {
                 try {
-                    parseToml(Files.readString(path))
+                    parseToml(String(Files.readAllBytes(path), Charsets.UTF_8))
                 } catch (e: IllegalArgumentException) {
                     invalid(e.message.orEmpty())
                 }

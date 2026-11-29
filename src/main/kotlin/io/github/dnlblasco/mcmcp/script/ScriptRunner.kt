@@ -99,7 +99,7 @@ class ScriptRunner(
         while (worker.isAlive) {
             if (aborted.get() == null) {
                 val reason = stopReason()
-                    ?: "The script took longer than ${timeout.toSeconds()} seconds and was stopped.".takeIf { System.nanoTime() > deadline }
+                    ?: "The script took longer than ${timeout.seconds} seconds and was stopped.".takeIf { System.nanoTime() > deadline }
                 if (reason != null) {
                     aborted.set(reason)
                     abortedAt = System.nanoTime()

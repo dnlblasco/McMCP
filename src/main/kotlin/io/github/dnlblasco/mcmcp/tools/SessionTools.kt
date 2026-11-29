@@ -1,11 +1,19 @@
 package io.github.dnlblasco.mcmcp.tools
 
 import com.google.gson.JsonObject
-import io.github.dnlblasco.mcmcp.game.Session
 import io.github.dnlblasco.mcmcp.protocol.Tool
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.protocol.ToolResult
 import java.time.Duration
+
+/** Joining and leaving worlds and servers. Implemented once per family of Minecraft versions. */
+interface SessionControl {
+    fun servers(): JsonObject
+    fun worlds(): JsonObject
+    fun openWorld(id: String, timeout: Duration): JsonObject
+    fun connect(address: String, timeout: Duration, acceptResourcePacks: Boolean): JsonObject
+    fun disconnect(timeout: Duration): JsonObject
+}
 
 private class SimpleTool(
     override val name: String,
@@ -21,7 +29,7 @@ private val TIMEOUT_RANGE = 1..300
 
 private fun JsonObject.timeout(default: Int) = Duration.ofSeconds(int("timeout", default, TIMEOUT_RANGE).toLong())
 
-fun sessionTools(session: Session): List<Tool> = listOf(
+fun sessionTools(session: SessionControl): List<Tool> = listOf(
     SimpleTool(
         "server_list",
         "List the multiplayer servers saved in the player's server list.",

@@ -1,11 +1,20 @@
 package io.github.dnlblasco.mcmcp.tools
 
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
-import io.github.dnlblasco.mcmcp.game.SettingsController
 import io.github.dnlblasco.mcmcp.protocol.Tool
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.protocol.ToolResult
+
+/** Game options and key bindings. Implemented once per family of Minecraft versions. Client thread only. */
+interface GameSettings {
+    fun list(filter: String?): JsonObject
+    fun get(name: String): JsonObject
+    fun set(name: String, value: JsonElement): JsonObject
+    fun keybinds(): JsonObject
+    fun bind(action: String, keyName: String): JsonObject
+}
 
 private class SettingsTool(
     override val name: String,
@@ -19,7 +28,7 @@ private class SettingsTool(
 
 private fun JsonObject.requireString(key: String) = string(key) ?: throw ToolException("'$key' is required")
 
-fun settingsTools(settings: SettingsController, bridge: ClientBridge): List<Tool> = listOf(
+fun settingsTools(settings: GameSettings, bridge: ClientBridge): List<Tool> = listOf(
     SettingsTool(
         "settings_list",
         "List the game's options (video, sound, controls, chat, accessibility...) with their current values.",

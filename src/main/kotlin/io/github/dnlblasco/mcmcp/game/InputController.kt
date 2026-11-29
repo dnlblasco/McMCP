@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.tools.Input
 import com.google.gson.JsonObject
 import com.mojang.blaze3d.platform.InputConstants
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
@@ -36,12 +37,12 @@ class InputController(
     private val client: Minecraft,
     private val bridge: ClientBridge,
     private val scheduler: TaskScheduler,
-) {
+) : Input {
     init {
         ClientTickEvents.START_CLIENT_TICK.register { scheduler.tick() }
     }
 
-    fun move(direction: String, durationMs: Int, sprint: Boolean, jump: Boolean, sneak: Boolean): JsonObject = run {
+    override fun move(direction: String, durationMs: Int, sprint: Boolean, jump: Boolean, sneak: Boolean): JsonObject = run {
         val options = client.options
         val keys = buildList {
             add(
@@ -72,7 +73,7 @@ class InputController(
         }
     }
 
-    fun click(button: String, holdMs: Int): JsonObject = run {
+    override fun click(button: String, holdMs: Int): JsonObject = run {
         val options = client.options
         val mapping = when (button) {
             "left" -> options.keyAttack
@@ -115,7 +116,7 @@ class InputController(
         }
     }
 
-    fun pressKey(action: String?, keyName: String?, holdMs: Int): JsonObject =
+    override fun pressKey(action: String?, keyName: String?, holdMs: Int): JsonObject =
         if (action == null && keyName == ESCAPE_KEY) openGameMenu() else pressBoundKey(action, keyName, holdMs)
 
     /** Escape is handled by the game itself and has no key mapping. */
@@ -160,21 +161,21 @@ class InputController(
         }
     }
 
-    fun look(yaw: Double, pitch: Double, relative: Boolean): JsonObject = turn { player ->
+    override fun look(yaw: Double, pitch: Double, relative: Boolean): JsonObject = turn { player ->
         val baseYaw = if (relative) player.yRot.toDouble() else 0.0
         val basePitch = if (relative) player.xRot.toDouble() else 0.0
         (baseYaw + yaw) to (basePitch + pitch)
     }
 
-    fun lookAt(x: Double, y: Double, z: Double): JsonObject = turn { player -> anglesTo(player, Vec3(x, y, z)) }
+    override fun lookAt(x: Double, y: Double, z: Double): JsonObject = turn { player -> anglesTo(player, Vec3(x, y, z)) }
 
-    fun lookAtEntity(id: Int): JsonObject = turn { player ->
+    override fun lookAtEntity(id: Int): JsonObject = turn { player ->
         val entity = client.level?.getEntity(id)
             ?: throw ToolException("There is no entity with id $id nearby. Call world_look to list them.")
         anglesTo(player, entity.boundingBox.center)
     }
 
-    fun selectHotbar(slot: Int): JsonObject = bridge.call {
+    override fun selectHotbar(slot: Int): JsonObject = bridge.call {
         val player = requirePlayer()
         player.inventory.selectedSlot = slot
         val stack = player.inventory.selectedItem
@@ -185,7 +186,7 @@ class InputController(
         }
     }
 
-    fun releaseAll(): JsonObject = bridge.call {
+    override fun releaseAll(): JsonObject = bridge.call {
         val cancelled = scheduler.cancel("Cancelled by release_all.")
         KeyMapping.releaseAll()
         ControlState.isHoldingAttack = false

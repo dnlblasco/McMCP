@@ -1,6 +1,7 @@
 package io.github.dnlblasco.mcmcp.script
 
 import io.github.dnlblasco.mcmcp.protocol.ToolException
+import java.util.stream.Collectors
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
@@ -16,7 +17,7 @@ class ScriptStore(private val directory: Path) {
                 .filter { it.endsWith(SUFFIX) && NAME.matches(it.removeSuffix(SUFFIX)) }
                 .map { it.removeSuffix(SUFFIX) }
                 .sorted()
-                .toList()
+                .collect(Collectors.toList())
         }
     }
 
@@ -28,7 +29,7 @@ class ScriptStore(private val directory: Path) {
             throw ToolException("There is no script called '$name'. $hint")
         }
         if (Files.size(path) > MAX_BYTES) throw ToolException("The script '$name' is larger than ${MAX_BYTES / 1024} KB.")
-        return Files.readString(path)
+        return String(Files.readAllBytes(path), Charsets.UTF_8)
     }
 
     /** Saves [code] as [name]. Returns whether a script with that name was replaced. */
@@ -39,7 +40,7 @@ class ScriptStore(private val directory: Path) {
         val existed = Files.exists(path, LinkOption.NOFOLLOW_LINKS)
         val temporary = Files.createTempFile(directory, name, ".tmp")
         try {
-            Files.writeString(temporary, code)
+            Files.write(temporary, code.toByteArray(Charsets.UTF_8))
             Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING)
         } finally {
             Files.deleteIfExists(temporary)

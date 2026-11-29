@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.tools.SessionControl
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
@@ -31,10 +32,10 @@ internal fun disconnectReason(screen: Screen?): String? {
  * on the client thread and then polls from the calling thread until it settles. None may be called from the
  * client thread.
  */
-class Session(private val client: Minecraft, private val bridge: ClientBridge) {
+class Session(private val client: Minecraft, private val bridge: ClientBridge) : SessionControl {
     private class Snapshot(val inWorld: Boolean, val screen: Screen?)
 
-    fun servers(): JsonObject = bridge.call {
+    override fun servers(): JsonObject = bridge.call {
         val list = ServerList(client).apply { load() }
         JsonObject().apply {
             add("servers", JsonArray().apply {
@@ -49,7 +50,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) {
         }
     }
 
-    fun worlds(): JsonObject {
+    override fun worlds(): JsonObject {
         val summaries = bridge.callAsync {
             client.levelSource.loadLevelSummaries(client.levelSource.findLevelCandidates())
         }
@@ -69,7 +70,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) {
     }
 
     @Synchronized
-    fun openWorld(id: String, timeout: Duration): JsonObject {
+    override fun openWorld(id: String, timeout: Duration): JsonObject {
         val known = worlds().getAsJsonArray("worlds").map { it.asJsonObject["id"].asString }
         if (id !in known) throw ToolException("There is no world with id '$id'. Call world_list to see the available ids.")
 
@@ -88,7 +89,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) {
     }
 
     @Synchronized
-    fun connect(address: String, timeout: Duration, acceptResourcePacks: Boolean): JsonObject {
+    override fun connect(address: String, timeout: Duration, acceptResourcePacks: Boolean): JsonObject {
         if (!ServerAddress.isValidAddress(address)) {
             throw ToolException("'$address' is not a valid server address. Use host or host:port.")
         }
@@ -116,7 +117,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) {
     }
 
     @Synchronized
-    fun disconnect(timeout: Duration): JsonObject {
+    override fun disconnect(timeout: Duration): JsonObject {
         bridge.call {
             if (client.level == null) throw ToolException("Not connected to any server or world.")
         }

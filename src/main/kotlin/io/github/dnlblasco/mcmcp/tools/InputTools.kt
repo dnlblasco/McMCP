@@ -1,10 +1,21 @@
 package io.github.dnlblasco.mcmcp.tools
 
 import com.google.gson.JsonObject
-import io.github.dnlblasco.mcmcp.game.InputController
 import io.github.dnlblasco.mcmcp.protocol.Tool
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.protocol.ToolResult
+
+/** Simulated player input. Implemented once per family of Minecraft versions. */
+interface Input {
+    fun move(direction: String, durationMs: Int, sprint: Boolean, jump: Boolean, sneak: Boolean): JsonObject
+    fun look(yaw: Double, pitch: Double, relative: Boolean): JsonObject
+    fun lookAt(x: Double, y: Double, z: Double): JsonObject
+    fun lookAtEntity(id: Int): JsonObject
+    fun click(button: String, holdMs: Int): JsonObject
+    fun selectHotbar(slot: Int): JsonObject
+    fun pressKey(action: String?, keyName: String?, holdMs: Int): JsonObject
+    fun releaseAll(): JsonObject
+}
 
 private class InputTool(
     override val name: String,
@@ -28,7 +39,7 @@ private val BUTTONS = listOf("left", "right", "middle")
 private val MOVE_RANGE = 50..10_000
 private val HOLD_RANGE = 0..30_000
 
-fun inputTools(input: InputController): List<Tool> = listOf(
+fun inputTools(input: Input): List<Tool> = listOf(
     InputTool(
         "move",
         "Hold a movement key for a while, relative to where the player is looking, and return the start and end " +

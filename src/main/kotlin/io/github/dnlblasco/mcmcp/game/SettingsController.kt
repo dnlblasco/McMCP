@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.tools.GameSettings
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
@@ -14,7 +15,7 @@ import net.minecraft.client.OptionInstance
 import net.minecraft.sounds.SoundSource
 
 /** Reads and changes the game options and key bindings. All methods must be called on the client thread. */
-class SettingsController(private val client: Minecraft) {
+class SettingsController(private val client: Minecraft) : GameSettings {
     private val settings: Map<String, OptionInstance<*>> by lazy {
         val options = client.options
         val named = options.javaClass.methods
@@ -26,14 +27,14 @@ class SettingsController(private val client: Minecraft) {
         (named + volumes).toSortedMap()
     }
 
-    fun list(filter: String?): JsonObject = JsonObject().apply {
+    override fun list(filter: String?): JsonObject = JsonObject().apply {
         add("settings", JsonObject().apply {
             settings.filterKeys { filter == null || it.contains(filter, ignoreCase = true) }
                 .forEach { (name, option) -> add(name, encode(option)) }
         })
     }
 
-    fun get(name: String): JsonObject {
+    override fun get(name: String): JsonObject {
         val option = find(name)
         return JsonObject().apply {
             addProperty("name", name)
@@ -43,7 +44,7 @@ class SettingsController(private val client: Minecraft) {
         }
     }
 
-    fun set(name: String, value: JsonElement): JsonObject {
+    override fun set(name: String, value: JsonElement): JsonObject {
         val option = find(name)
         if (name in PLAYER_ONLY) throw ToolException("'$name' is a privacy choice that only the player can change, in the game's options.")
         @Suppress("UNCHECKED_CAST")
@@ -66,13 +67,13 @@ class SettingsController(private val client: Minecraft) {
         }
     }
 
-    fun keybinds(): JsonObject = JsonObject().apply {
+    override fun keybinds(): JsonObject = JsonObject().apply {
         add("keybinds", JsonArray().apply {
             client.options.keyMappings.sortedBy { it.name }.forEach { add(describe(it)) }
         })
     }
 
-    fun bind(action: String, keyName: String): JsonObject {
+    override fun bind(action: String, keyName: String): JsonObject {
         val mapping = client.options.keyMappings.find { it.name == action }
             ?: throw ToolException("Unknown action '$action'. Call keybinds_list to see them, for example key.jump.")
         if (action.startsWith("key.mcmcp.")) throw ToolException("'$action' is how the player controls this mod, so only they can rebind it.")
