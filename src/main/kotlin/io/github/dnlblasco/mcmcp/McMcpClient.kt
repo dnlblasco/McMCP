@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
 import io.github.dnlblasco.mcmcp.bridge.TaskScheduler
 import io.github.dnlblasco.mcmcp.game.ControlState
@@ -49,7 +50,6 @@ import io.github.dnlblasco.mcmcp.game.MinecraftBuildWorld
 import io.github.dnlblasco.mcmcp.game.BuildCamera
 import io.github.dnlblasco.mcmcp.builder.Schematics
 import io.github.dnlblasco.mcmcp.tools.buildViewTools
-import net.minecraft.SharedConstants
 import com.google.gson.JsonObject
 import java.io.IOException
 import java.nio.file.Path
@@ -101,9 +101,7 @@ object McMcpClient : ClientModInitializer {
             val buildWorld = MinecraftBuildWorld(client, bridge)
             this.buildWorld = buildWorld
             val builds = BuildSession(buildWorld)
-            val schematics = Schematics(loader.configDir.resolve(MOD_ID).resolve("schematics")) {
-                SharedConstants.getCurrentVersion().dataVersion().version()
-            }
+            val schematics = Schematics(loader.configDir.resolve(MOD_ID).resolve("schematics")) { Compat.dataVersion() }
             val scripts = ScriptRunner(
                 callTool = { name, arguments -> handler.call(name, arguments) },
                 stopReason = {

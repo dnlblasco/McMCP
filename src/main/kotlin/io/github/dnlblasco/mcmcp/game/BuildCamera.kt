@@ -28,7 +28,7 @@ class BuildCamera(
             if (Compat.screen(client) is PauseScreen) Compat.setScreen(client, null)
             Compat.screen(client)?.let { throw ToolException("A screen is open (${it.javaClass.simpleName}), close it to look at the world.") }
             val camera = Compat.mainCamera(client)
-            val position = camera.position()
+            val position = Compat.cameraPosition(camera)
             val player = client.player!!
             Viewpoint(position.x, position.y, position.z, player.yRot.toDouble(), player.xRot.toDouble())
         }

@@ -7,7 +7,6 @@ import io.github.dnlblasco.mcmcp.tools.Frame
 import java.util.concurrent.CompletableFuture
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.Minecraft
-import net.minecraft.client.Screenshot
 
 class ScreenCapture(private val client: Minecraft, private val bridge: ClientBridge) {
     private class Delayed(var ticksLeft: Int, val action: () -> Unit)
@@ -25,7 +24,7 @@ class ScreenCapture(private val client: Minecraft, private val bridge: ClientBri
 
     /** Captures the next available frame. Must not be called from the client thread. */
     fun capture(hideHud: Boolean): Frame = bridge.callAsync {
-        if (client.window.isIconified) {
+        if (Compat.isIconified(client)) {
             throw ToolException("The Minecraft window is minimized, so nothing is being rendered. Restore it and try again.")
         }
         val result = CompletableFuture<Frame>()
@@ -44,9 +43,9 @@ class ScreenCapture(private val client: Minecraft, private val bridge: ClientBri
 
     private fun grab(result: CompletableFuture<Frame>) {
         try {
-            Screenshot.takeScreenshot(Compat.mainRenderTarget(client)) { image ->
+            Compat.screenshot(Compat.mainRenderTarget(client)) { image ->
                 try {
-                    image.use { result.complete(Frame(it.width, it.height, it.pixels)) }
+                    image.use { result.complete(Frame(it.width, it.height, Compat.pixels(it))) }
                 } catch (e: Throwable) {
                     result.completeExceptionally(e)
                 }

@@ -2,7 +2,6 @@ package io.github.dnlblasco.mcmcp.game
 
 import io.github.dnlblasco.mcmcp.compat.Compat
 import com.google.gson.JsonObject
-import net.minecraft.SharedConstants
 import net.minecraft.client.Minecraft
 
 /** Snapshot of the high level client state. Must be called on the client thread. */
@@ -23,5 +22,5 @@ fun readGameStatus(client: Minecraft): JsonObject = JsonObject().apply {
     addProperty("window_focused", client.isWindowActive)
     addProperty("control_enabled", ControlState.enabled)
     addProperty("fps", client.fps)
-    addProperty("version", SharedConstants.getCurrentVersion().name())
+    addProperty("version", Compat.gameVersion())
 }

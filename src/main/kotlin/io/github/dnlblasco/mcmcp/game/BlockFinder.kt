@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import io.github.dnlblasco.mcmcp.protocol.ToolException
@@ -91,7 +92,7 @@ private fun matcher(query: String): (BlockState) -> Boolean {
 /** Uses visual shapes, so that grass and glass do not hide what is behind them. Whether there is a clear line from the player's eyes to the center of the block or of one of its faces. */
 private fun isVisible(level: ClientLevel, player: net.minecraft.world.entity.Entity, eye: Vec3, pos: BlockPos): Boolean {
     val center = Vec3.atCenterOf(pos)
-    val points = listOf(center) + Direction.entries.map { center.add(Vec3.atLowerCornerOf(it.unitVec3i).scale(0.45)) }
+    val points = listOf(center) + Direction.entries.map { center.add(Vec3.atLowerCornerOf(Compat.normal(it)).scale(0.45)) }
     return points.any { point ->
         val hit = level.clip(ClipContext(eye, point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player))
         hit.type == HitResult.Type.MISS || hit.blockPos == pos

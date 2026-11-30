@@ -8,7 +8,6 @@ import io.github.dnlblasco.mcmcp.tools.Frame
 import java.util.concurrent.CompletableFuture
 import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
-import net.minecraft.client.Screenshot
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.HitResult
 
@@ -20,7 +19,7 @@ class OffscreenCamera(private val client: Minecraft, private val bridge: ClientB
     override fun capture(yaw: Double, pitch: Double, height: Int): Frame = bridge.callAsync {
         val player = client.player?.takeIf { client.level != null }
             ?: throw ToolException("No world is loaded. Join a singleplayer world or a server first.")
-        if (client.window.isIconified) {
+        if (Compat.isIconified(client)) {
             throw ToolException("The Minecraft window is minimized, so nothing is being rendered. Restore it and try again.")
         }
         val result = CompletableFuture<Frame>()
@@ -40,9 +39,9 @@ class OffscreenCamera(private val client: Minecraft, private val bridge: ClientB
             player.xRotO = player.xRot
             Compat.prepareFrame(renderer)
             Compat.renderLevel(renderer)
-            Screenshot.takeScreenshot(Compat.mainRenderTarget(client)) { image ->
+            Compat.screenshot(Compat.mainRenderTarget(client)) { image ->
                 try {
-                    image.use { result.complete(Frame(it.width, it.height, it.pixels)) }
+                    image.use { result.complete(Frame(it.width, it.height, Compat.pixels(it))) }
                 } catch (e: Throwable) {
                     result.completeExceptionally(e)
                 }

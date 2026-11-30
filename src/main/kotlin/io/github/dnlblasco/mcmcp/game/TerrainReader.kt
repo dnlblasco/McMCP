@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.tools.Terrain2D
 import kotlin.math.floor
@@ -25,7 +26,7 @@ fun readTerrain(client: Minecraft, radius: Int): Terrain2D {
         var y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1
         var color = 0
         // Glass and similar blocks have no map color: show what is below them.
-        while (y >= level.minY) {
+        while (y >= Compat.minY(level)) {
             pos.set(x, y, z)
             color = level.getBlockState(pos).getMapColor(level, pos).col
             if (color != 0) break

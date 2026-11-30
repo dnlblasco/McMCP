@@ -23,8 +23,6 @@ import net.minecraft.client.gui.layouts.LayoutElement
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
-import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.ContainerInput
 
@@ -56,9 +54,7 @@ class ScreenController(
         if (px < 0 || py < 0 || px >= screen.width || py >= screen.height) {
             throw ToolException("The point ($px, $py) is outside the ${screen.width}x${screen.height} screen. If it is in a list, use screen_scroll first.")
         }
-        val event = MouseButtonEvent(px, py, MouseButtonInfo(button, 0))
-        screen.mouseClicked(event, false)
-        screen.mouseReleased(event)
+        Compat.clickAt(screen, px, py, button)
     }
 
     fun type(text: String, widgetId: Int?, replace: Boolean, submit: Boolean): JsonObject = act {
@@ -76,8 +72,8 @@ class ScreenController(
         if (replace) {
             if (field is EditBox) field.value = "" else (field as MultiLineEditBox).setValue("")
         }
-        text.codePoints().forEach { field.charTyped(Compat.characterEvent(it)) }
-        if (submit) screen.keyPressed(Compat.enterKey())
+        text.codePoints().forEach { Compat.typeChar(field, it) }
+        if (submit) Compat.pressEnter(screen)
     }
 
     fun scroll(amount: Double, x: Double?, y: Double?): JsonObject = act {

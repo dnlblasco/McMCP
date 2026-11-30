@@ -178,8 +178,8 @@ class InputController(
 
     override fun selectHotbar(slot: Int): JsonObject = bridge.call {
         val player = requirePlayer()
-        player.inventory.selectedSlot = slot
-        val stack = player.inventory.selectedItem
+        Compat.selectSlot(player.inventory, slot)
+        val stack = Compat.selectedItem(player.inventory)
         JsonObject().apply {
             addProperty("slot", slot)
             addProperty("item", if (stack.isEmpty) null else stack.hoverName.string)

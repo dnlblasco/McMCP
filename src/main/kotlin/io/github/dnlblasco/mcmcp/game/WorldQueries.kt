@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.compat.Compat
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import io.github.dnlblasco.mcmcp.protocol.ToolException
@@ -80,7 +81,7 @@ private fun slotKind(slot: Int) = when (slot) {
 fun readInventory(client: Minecraft): JsonObject {
     val inventory = client.requirePlayer().inventory
     return JsonObject().apply {
-        addProperty("selected_slot", inventory.selectedSlot)
+        addProperty("selected_slot", Compat.selectedSlot(inventory))
         add("slots", JsonArray().apply {
             for (slot in 0 until inventory.containerSize) {
                 val stack = inventory.getItem(slot)

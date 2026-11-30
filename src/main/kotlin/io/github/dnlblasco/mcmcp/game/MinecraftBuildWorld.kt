@@ -68,7 +68,7 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
     private fun where(): Where = bridge.call {
         val level = client.level?.takeIf { client.player != null }
             ?: throw ToolException("No world is loaded. Use world_open or server_connect first.")
-        Where(level.dimension(), client.singleplayerServer?.takeUnless { forceCommands }, client.currentServer?.ip, level.minY, level.maxY)
+        Where(level.dimension(), client.singleplayerServer?.takeUnless { forceCommands }, client.currentServer?.ip, Compat.minY(level), Compat.maxY(level))
     }
 
     override fun key(): String {

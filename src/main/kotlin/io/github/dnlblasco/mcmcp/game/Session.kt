@@ -122,7 +122,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
         bridge.call {
             if (client.level == null) throw ToolException("Not connected to any server or world.")
         }
-        client.execute { client.disconnectFromWorld(Component.literal("Disconnected")) }
+        client.execute { Compat.leaveWorld(client) }
 
         val deadline = System.nanoTime() + timeout.toNanos()
         while (System.nanoTime() < deadline) {
@@ -177,7 +177,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
 
     private fun abortConnection() {
         if (client.level != null) {
-            client.disconnectFromWorld(Component.literal("Disconnected"))
+            Compat.leaveWorld(client)
             return
         }
         val screen = Compat.screen(client)

@@ -12,7 +12,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Camera.class)
 abstract class CameraMixin {
     @Shadow
+    //#if MC >= 12106
     public abstract Vec3 position();
+    //#else
+    //$$ public abstract Vec3 getPosition();
+    //#endif
 
     @Shadow
     protected abstract void setPosition(Vec3 position);
@@ -32,6 +36,10 @@ abstract class CameraMixin {
             setPosition(new Vec3(pose[0], pose[1], pose[2]));
         }
         double height = ControlState.cameraHeight;
+        //#if MC >= 12106
         if (height != 0) setPosition(position().add(0, height, 0));
+        //#else
+        //$$ if (height != 0) setPosition(getPosition().add(0, height, 0));
+        //#endif
     }
 }
