@@ -54,7 +54,7 @@ class Navigator(
 
     private fun requireNoScreen() {
         Compat.screen(client)?.let {
-            throw ToolException("A screen is open (${it.javaClass.simpleName}), so the player cannot act in the world until it is closed.")
+            throw ToolException("A screen is open (${Names.simple(it.javaClass)}), so the player cannot act in the world until it is closed.")
         }
     }
 
@@ -72,7 +72,7 @@ class Navigator(
             val level = client.level!!
             if (startHealth < 0) startHealth = player.health
             ticks++
-            Compat.screen(client)?.let { return result(player, "a screen opened (${it.javaClass.simpleName})") }
+            Compat.screen(client)?.let { return result(player, "a screen opened (${Names.simple(it.javaClass)})") }
             if (player.health < startHealth - 0.5f) return result(player, "the player took damage")
             if (ticks > timeoutTicks) return result(player, "timeout, call goto again to keep going")
 

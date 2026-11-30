@@ -21,7 +21,7 @@ class SettingsController(private val client: Minecraft) : GameSettings {
         val options = client.options
         val named = options.javaClass.methods
             .filter { it.parameterCount == 0 && it.returnType == OptionInstance::class.java }
-            .associate { it.name to it.invoke(options) as OptionInstance<*> }
+            .associate { Names.method(it.name) to it.invoke(options) as OptionInstance<*> }
         val volumes = SoundSource.entries.associate {
             "soundVolume.${it.name.lowercase()}" to options.getSoundSourceOptionInstance(it)
         }

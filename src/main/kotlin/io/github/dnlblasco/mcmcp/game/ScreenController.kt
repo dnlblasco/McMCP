@@ -110,7 +110,7 @@ class ScreenController(
 
     /** Menus must not be a way around a permission that the player switched off. */
     private fun checkPermissions(screen: Screen) {
-        val name = screen.javaClass.name
+        val name = Names.of(screen.javaClass)
         val needed = when {
             screen is ChatScreen -> listOf(Category.CHAT, Category.COMMANDS)
             ".screens.options." in name || "WorldOptions" in name -> listOf(Category.SETTINGS)
@@ -146,7 +146,7 @@ class ScreenController(
 
     private fun describeScreen(): JsonObject = JsonObject().apply {
         val screen = Compat.screen(client)
-        addProperty("screen", screen?.javaClass?.simpleName)
+        addProperty("screen", screen?.let { Names.simple(it.javaClass) })
         if (screen == null) return@apply
         if (screen is PlayerOnlyScreen) {
             addProperty("note", "These are the McMCP settings, which only the player can see and change.")
@@ -160,7 +160,7 @@ class ScreenController(
             elements(screen).filterNot(::isSlotWidget).forEach { element ->
                 add(JsonObject().apply {
                     addProperty("id", ids.getOrPut(element) { nextId++ })
-                    addProperty("type", element.javaClass.simpleName.ifEmpty { element.javaClass.name.substringAfterLast('.') })
+                    addProperty("type", Names.simple(element.javaClass).ifEmpty { Names.of(element.javaClass).substringAfterLast('.') })
                     val text = when (element) {
                         is AbstractWidget -> element.message.string
                         is ObjectSelectionList.Entry<*> -> element.narration.string
@@ -186,7 +186,7 @@ class ScreenController(
     }
 
     /** Item slots are reported in the container section, so their widgets would only be noise. */
-    private fun isSlotWidget(element: GuiEventListener) = element.javaClass.simpleName.let { it == "SlotWidget" || it == "SlotGroup" }
+    private fun isSlotWidget(element: GuiEventListener) = Names.simple(element.javaClass).let { it == "SlotWidget" || it == "SlotGroup" }
 
     private fun describeContainer(screen: AbstractContainerScreen<*>) = JsonObject().apply {
         val menu = screen.menu
@@ -212,6 +212,6 @@ class ScreenController(
         const val OUTSIDE = -999
         const val REACTION_MS = 400L
         val TIMEOUT: Duration = Duration.ofSeconds(60)
-        val VISIBLE = AbstractWidget::class.java.getDeclaredField("visible").apply { isAccessible = true }
+        val VISIBLE = Names.field(AbstractWidget::class.java, "visible")
     }
 }

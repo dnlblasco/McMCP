@@ -16,9 +16,9 @@ fun readGameStatus(client: Minecraft): JsonObject = JsonObject().apply {
         },
     )
     if (client.level != null && server != null) addProperty("server", server.ip)
-    addProperty("screen", Compat.screen(client)?.javaClass?.simpleName)
+    addProperty("screen", Compat.screen(client)?.let { Names.simple(it.javaClass) })
     disconnectReason(Compat.screen(client))?.let { addProperty("disconnect_reason", it) }
-    addProperty("overlay", Compat.overlay(client)?.javaClass?.simpleName)
+    addProperty("overlay", Compat.overlay(client)?.let { Names.simple(it.javaClass) })
     addProperty("window_focused", client.isWindowActive)
     addProperty("control_enabled", ControlState.enabled)
     addProperty("fps", client.fps)

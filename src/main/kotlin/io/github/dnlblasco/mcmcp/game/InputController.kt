@@ -125,7 +125,7 @@ class InputController(
         requirePlayer()
         requireNoScreen()
         Compat.openPauseMenu(client)
-        JsonObject().apply { addProperty("screen", Compat.screen(client)?.javaClass?.simpleName) }
+        JsonObject().apply { addProperty("screen", Compat.screen(client)?.let { Names.simple(it.javaClass) }) }
     }
 
     private fun pressBoundKey(action: String?, keyName: String?, holdMs: Int): JsonObject = run {
@@ -157,7 +157,7 @@ class InputController(
 
             override fun result(player: LocalPlayer) = JsonObject().apply {
                 add("actions", com.google.gson.JsonArray().apply { bound.forEach { add(it.name) } })
-                addProperty("screen", Compat.screen(client)?.javaClass?.simpleName)
+                addProperty("screen", Compat.screen(client)?.let { Names.simple(it.javaClass) })
             }
         }
     }
@@ -280,7 +280,7 @@ class InputController(
 
     private fun requireNoScreen() {
         Compat.screen(client)?.let {
-            throw ToolException("A screen is open (${it.javaClass.simpleName}), so the player cannot act in the world until it is closed.")
+            throw ToolException("A screen is open (${Names.simple(it.javaClass)}), so the player cannot act in the world until it is closed.")
         }
     }
 

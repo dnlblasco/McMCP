@@ -24,7 +24,7 @@ import net.minecraft.network.chat.Component
 /** Text shown by a [DisconnectedScreen]: why a connection failed or ended. */
 internal fun disconnectReason(screen: Screen?): String? {
     if (screen !is DisconnectedScreen) return null
-    val field = DisconnectedScreen::class.java.getDeclaredField("details").apply { isAccessible = true }
+    val field = Names.field(DisconnectedScreen::class.java, "details")
     return (field.get(screen) as DisconnectionDetails).reason().string
 }
 
@@ -140,7 +140,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
     private fun snapshot(): Snapshot? = try {
         bridge.call {
             val screen = Compat.screen(client)
-            val loading = screen?.javaClass?.simpleName == "LevelLoadingScreen"
+            val loading = screen?.let { Names.simple(it.javaClass) } == "LevelLoadingScreen"
             Snapshot(client.level != null && client.player != null && !loading, screen)
         }
     } catch (e: ToolException) {
@@ -158,7 +158,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
                 disconnectReason(state.screen)?.let { throw ToolException("Could not join: $it") }
 
                 val screen = state.screen
-                if (screen == null || screen === initial || screen.javaClass.simpleName in LOADING_SCREENS) {
+                if (screen == null || screen === initial || Names.simple(screen.javaClass) in LOADING_SCREENS) {
                     prompt = null
                 } else if (screen !== prompt) {
                     prompt = screen
@@ -173,7 +173,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
     }
 
     private fun describe(screen: Screen) =
-        listOf(screen.javaClass.simpleName, screen.title.string).filter { it.isNotBlank() }.joinToString(": ")
+        listOf(Names.simple(screen.javaClass), screen.title.string).filter { it.isNotBlank() }.joinToString(": ")
 
     private fun abortConnection() {
         if (client.level != null) {
@@ -182,7 +182,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
         }
         val screen = Compat.screen(client)
         if (screen is ConnectScreen) {
-            fun field(name: String) = ConnectScreen::class.java.getDeclaredField(name).apply { isAccessible = true }
+            fun field(name: String) = Names.field(ConnectScreen::class.java, name)
             synchronized(screen) {
                 field("aborted").setBoolean(screen, true)
                 (field("channelFuture").get(screen) as? io.netty.channel.ChannelFuture)?.cancel(true)

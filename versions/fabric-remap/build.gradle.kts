@@ -172,7 +172,46 @@ tasks.withType<JavaCompile>().configureEach {
     options.release = javaVersion
 }
 
+// Production jars run against intermediary names. See Names.kt for what needs the real ones.
+val generateNames by tasks.registering {
+    val mappings = net.fabricmc.loom.LoomGradleExtension.get(project).mappingConfiguration.tinyMappings.toFile()
+    val output = layout.buildDirectory.dir("names")
+    inputs.file(mappings)
+    outputs.dir(output)
+    doLast {
+        val fieldOwners = setOf(
+            "net/minecraft/client/gui/screens/DisconnectedScreen",
+            "net/minecraft/client/gui/screens/ConnectScreen",
+            "net/minecraft/client/gui/components/AbstractWidget",
+        )
+        val lines = mappings.readLines()
+        val namespaces = lines.first().split("\t").drop(3)
+        val intermediary = namespaces.indexOf("intermediary")
+        val named = namespaces.indexOf("named")
+        check(intermediary >= 0 && named >= 0) { "Unexpected namespaces: $namespaces" }
+        val table = StringBuilder()
+        var owner = ""
+        for (line in lines) {
+            val parts = line.split("\t")
+            when {
+                parts[0] == "c" -> {
+                    owner = parts[1 + named]
+                    if (owner.startsWith("net/minecraft/client/")) {
+                        table.appendLine("c\t${parts[1 + intermediary].replace('/', '.')}\t${owner.replace('/', '.')}")
+                    }
+                }
+                parts.size > 3 && parts[0] == "" && parts[1] == "f" && owner in fieldOwners ->
+                    table.appendLine("f\t${owner.replace('/', '.')}\t${parts[3 + named]}\t${parts[3 + intermediary]}")
+                parts.size > 3 && parts[0] == "" && parts[1] == "m" && owner == "net/minecraft/client/Options" ->
+                    table.appendLine("m\t${parts[3 + intermediary]}\t${parts[3 + named]}")
+            }
+        }
+        output.get().asFile.resolve("mcmcp-names.tsv").writeText(table.toString())
+    }
+}
+
 tasks.processResources {
+    from(generateNames)
     val values = mapOf("version" to project.version.toString(), "minecraft" to mc)
     val java = javaVersion
     inputs.properties(values)
@@ -197,5 +236,16 @@ tasks.jar {
 if (hasProperty("smoke")) {
     loom.runs.named("client") {
         runDir = "build/smoke/$mc"
+    }
+}
+
+// -Pprod adds prodClient, which runs the remapped jar against the obfuscated game, as a player would.
+if (hasProperty("prod")) {
+    dependencies {
+        "productionRuntimeMods"("net.fabricmc.fabric-api:fabric-api:$fabricApi")
+        "productionRuntimeMods"("net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0")
+    }
+    tasks.register<net.fabricmc.loom.task.prod.ClientProductionRunTask>("prodClient") {
+        runDir = file("build/smoke/$mc")
     }
 }

@@ -26,7 +26,7 @@ class BuildCamera(
         val start = bridge.call {
             if (client.level == null || client.player == null) throw ToolException("No world is loaded. Use world_open or server_connect first.")
             if (Compat.screen(client) is PauseScreen) Compat.setScreen(client, null)
-            Compat.screen(client)?.let { throw ToolException("A screen is open (${it.javaClass.simpleName}), close it to look at the world.") }
+            Compat.screen(client)?.let { throw ToolException("A screen is open (${Names.simple(it.javaClass)}), close it to look at the world.") }
             val camera = Compat.mainCamera(client)
             val position = Compat.cameraPosition(camera)
             val player = client.player!!
