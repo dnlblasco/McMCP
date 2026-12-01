@@ -78,7 +78,11 @@ class ScreenController(
 
     fun scroll(amount: Double, x: Double?, y: Double?): JsonObject = act {
         val screen = requireScreen()
+        //#if MC >= 12002
         screen.mouseScrolled(x ?: (screen.width / 2.0), y ?: (screen.height / 2.0), 0.0, amount)
+        //#else
+        //$$ screen.mouseScrolled(x ?: (screen.width / 2.0), y ?: (screen.height / 2.0), amount)
+        //#endif
     }
 
     fun close(): JsonObject = act(guarded = false) { requireScreen().onClose() }
@@ -113,7 +117,11 @@ class ScreenController(
         val name = Names.of(screen.javaClass)
         val needed = when {
             screen is ChatScreen -> listOf(Category.CHAT, Category.COMMANDS)
+            //#if MC >= 12100
             ".screens.options." in name || "WorldOptions" in name -> listOf(Category.SETTINGS)
+            //#else
+            //$$ screen is net.minecraft.client.gui.screens.OptionsScreen || screen is net.minecraft.client.gui.screens.OptionsSubScreen || "WorldOptions" in name -> listOf(Category.SETTINGS)
+            //#endif
             ".screens.multiplayer." in name || ".screens.worldselection." in name -> listOf(Category.WORLDS)
             else -> return
         }

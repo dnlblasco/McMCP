@@ -11,7 +11,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 //#endif
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.Camera
+//#if MC >= 12100
 import net.minecraft.client.DeltaTracker
+//#else
+//#endif
 import net.minecraft.client.Minecraft
 import net.minecraft.client.OptionInstance
 import net.minecraft.client.gui.GuiGraphics
@@ -135,9 +138,13 @@ object Compat {
         //$$ client.level?.disconnect(Component.literal("Disconnected"))
         //$$ client.disconnectWithSavingScreen()
         //$$ client.setScreen(TitleScreen())
-        //#else
+        //#elseif MC >= 12002
         //$$ client.level?.disconnect()
         //$$ client.disconnect()
+        //$$ client.setScreen(TitleScreen())
+        //#else
+        //$$ client.level?.disconnect()
+        //$$ client.clearLevel()
         //$$ client.setScreen(TitleScreen())
         //#endif
     }
@@ -286,5 +293,13 @@ object Compat {
 
     fun prepareFrame(renderer: GameRenderer) {}
 
-    fun renderLevel(renderer: GameRenderer) = renderer.renderLevel(DeltaTracker.ONE)
+    fun renderLevel(renderer: GameRenderer) {
+        //#if MC >= 12100
+        renderer.renderLevel(DeltaTracker.ONE)
+        //#elseif MC >= 12005
+        //$$ renderer.renderLevel(1f, 0L)
+        //#else
+        //$$ renderer.renderLevel(1f, 0L, com.mojang.blaze3d.vertex.PoseStack())
+        //#endif
+    }
 }

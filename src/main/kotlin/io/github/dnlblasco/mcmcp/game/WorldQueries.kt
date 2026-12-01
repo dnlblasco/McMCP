@@ -49,7 +49,11 @@ fun readPlayer(client: Minecraft): JsonObject {
         add("effects", JsonArray().apply {
             player.activeEffects.forEach { effect ->
                 add(JsonObject().apply {
+                    //#if MC >= 12005
                     addProperty("id", effect.effect.registeredName)
+                    //#else
+                    //$$ addProperty("id", BuiltInRegistries.MOB_EFFECT.getKey(effect.effect).toString())
+                    //#endif
                     addProperty("level", effect.amplifier + 1)
                     if (effect.isInfiniteDuration) addProperty("infinite", true)
                     else addProperty("seconds_left", effect.duration / 20)
@@ -63,8 +67,12 @@ internal fun describeStack(stack: ItemStack) = JsonObject().apply {
     addProperty("id", BuiltInRegistries.ITEM.getKey(stack.item).toString())
     addProperty("name", stack.hoverName.string)
     addProperty("count", stack.count)
+    //#if MC >= 12005
     val components = stack.componentsPatch
     if (!components.isEmpty) addProperty("components", components.toString())
+    //#else
+    //$$ stack.tag?.takeUnless { it.isEmpty }?.let { addProperty("nbt", it.toString()) }
+    //#endif
 }
 
 private fun slotKind(slot: Int) = when (slot) {

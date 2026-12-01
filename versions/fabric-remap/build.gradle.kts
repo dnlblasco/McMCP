@@ -53,6 +53,7 @@ dependencies {
 
 // Plain renames between versions, applied to every source file for versions older than the number.
 val renames = listOf(
+    12100 to ("gui.screens.options.OptionsScreen" to "gui.screens.OptionsScreen"),
     12111 to ("resources.Identifier" to "resources.ResourceLocation"),
     12111 to ("Identifier.tryParse" to "ResourceLocation.tryParse"),
     12111 to ("Identifier.fromNamespaceAndPath" to "ResourceLocation.fromNamespaceAndPath"),

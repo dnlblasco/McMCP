@@ -117,7 +117,11 @@ class SettingsController(private val client: Minecraft) : GameSettings {
     private fun encode(option: OptionInstance<*>): JsonElement {
         @Suppress("UNCHECKED_CAST")
         val typed = option as OptionInstance<Any>
+        //#if MC >= 12005
         return typed.codec().encodeStart(JsonOps.INSTANCE, typed.get()).getOrThrow()
+        //#else
+        //$$ return typed.codec().encodeStart(JsonOps.INSTANCE, typed.get()).getOrThrow(false) {}
+        //#endif
     }
 
     private fun accepted(option: OptionInstance<*>): String {

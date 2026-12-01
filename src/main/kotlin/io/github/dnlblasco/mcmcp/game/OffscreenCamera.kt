@@ -6,7 +6,6 @@ import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.tools.Camera
 import io.github.dnlblasco.mcmcp.tools.Frame
 import java.util.concurrent.CompletableFuture
-import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.HitResult

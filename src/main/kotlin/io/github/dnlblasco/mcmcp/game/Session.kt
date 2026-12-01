@@ -18,14 +18,21 @@ import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.ServerData.ServerPackStatus
 import net.minecraft.client.multiplayer.ServerList
 import net.minecraft.client.multiplayer.resolver.ServerAddress
+//#if MC >= 12100
 import net.minecraft.network.DisconnectionDetails
+//#else
+//#endif
 import net.minecraft.network.chat.Component
 
 /** Text shown by a [DisconnectedScreen]: why a connection failed or ended. */
 internal fun disconnectReason(screen: Screen?): String? {
     if (screen !is DisconnectedScreen) return null
+    //#if MC >= 12100
     val field = Names.field(DisconnectedScreen::class.java, "details")
     return (field.get(screen) as DisconnectionDetails).reason().string
+    //#else
+    //$$ return (Names.field(DisconnectedScreen::class.java, "reason").get(screen) as Component).string
+    //#endif
 }
 
 /**
@@ -62,7 +69,11 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
                         addProperty("id", world.levelId)
                         addProperty("name", world.levelName)
                         addProperty("game_mode", world.gameMode.name.lowercase())
+                        //#if MC >= 12005
                         addProperty("commands_allowed", world.hasCommands())
+                        //#else
+                        //$$ addProperty("commands_allowed", world.hasCheats())
+                        //#endif
                         addProperty("last_played", Instant.ofEpochMilli(world.lastPlayed).toString())
                     })
                 }
@@ -80,7 +91,13 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
             TitleScreen().also { Compat.setScreen(client, it) }
         }
         // Not awaited: opening a world can keep the client thread busy for longer than the bridge timeout.
+        //#if MC >= 12005
         client.execute { client.createWorldOpenFlows().openWorld(id) { Compat.setScreen(client, TitleScreen()) } }
+        //#elseif MC >= 12003
+        //$$ client.execute { client.createWorldOpenFlows().checkForBackupAndLoad(id) { Compat.setScreen(client, TitleScreen()) } }
+        //#else
+        //$$ client.execute { client.createWorldOpenFlows().loadLevel(initial, id) }
+        //#endif
 
         awaitWorld(timeout, initial) { screen ->
             "The game is asking for confirmation before opening the world (${describe(screen)}). " +
@@ -96,12 +113,20 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
         }
         val initial = bridge.call {
             requireNoWorld()
+            //#if MC >= 12002
             val data = ServerData(address, address, ServerData.Type.OTHER)
+            //#else
+            //$$ val data = ServerData(address, address, false)
+            //#endif
             ServerList(client).apply { load() }.get(address)?.let { data.copyFrom(it) }
             data.setResourcePackStatus(if (acceptResourcePacks) ServerPackStatus.ENABLED else ServerPackStatus.DISABLED)
             val title = TitleScreen()
             Compat.setScreen(client, title)
+            //#if MC >= 12005
             ConnectScreen.startConnecting(title, client, ServerAddress.parseString(address), data, false, null)
+            //#else
+            //$$ ConnectScreen.startConnecting(title, client, ServerAddress.parseString(address), data, false)
+            //#endif
             title
         }
 
@@ -187,11 +212,11 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
                 field("aborted").setBoolean(screen, true)
                 (field("channelFuture").get(screen) as? io.netty.channel.ChannelFuture)?.cancel(true)
                 (field("connection").get(screen) as? net.minecraft.network.Connection)
-                    ?.disconnect(ConnectScreen.ABORT_CONNECTION)
+                    ?.disconnect(Component.translatable("connect.aborted"))
             }
         } else {
             // A prompt during login or configuration still has a live connection behind it.
-            client.connection?.connection?.disconnect(ConnectScreen.ABORT_CONNECTION)
+            client.connection?.connection?.disconnect(Component.translatable("connect.aborted"))
         }
         Compat.setScreen(client, TitleScreen())
     }
