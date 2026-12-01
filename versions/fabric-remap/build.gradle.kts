@@ -67,6 +67,12 @@ val renames = listOf(
     260100 to ("KeyMappingHelper" to "KeyBindingHelper"),
     260100 to ("Screens.getWidgets" to "Screens.getButtons"),
     260100 to ("\"alignWithEntity\"" to "\"setup\""),
+    12000 to ("net.minecraft.client.gui.GuiGraphics" to "io.github.dnlblasco.mcmcp.compat.GuiGraphics"),
+    12000 to ("onGround()" to "isOnGround"),
+    12000 to (".level()" to ".level"),
+    11904 to ("net.minecraft.client.gui.components.StringWidget" to "io.github.dnlblasco.mcmcp.compat.StringWidget"),
+    11904 to ("import net.minecraft.client.gui.layouts.LayoutElement\n" to ""),
+    11904 to ("LayoutElement" to "AbstractWidget"),
 ).filter { mcNumber < it.first }.map { it.second }
 
 fun rename(text: String): String = renames.fold(text) { result, (from, to) -> result.replace(from, to) }

@@ -4,7 +4,7 @@
 
 **Control your Minecraft client over [MCP](https://modelcontextprotocol.io)**
 
-![Minecraft](https://img.shields.io/badge/Minecraft-1.20_to_26.4-62B47A?style=for-the-badge)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.19.3_to_26.4-62B47A?style=for-the-badge)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-DBD0B4?style=for-the-badge)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![Status](https://img.shields.io/badge/Status-WIP-yellow?style=for-the-badge)
@@ -30,7 +30,7 @@
 
 ## Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 1.20 to 26.4.
+1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 1.19.3 to 26.4.
 2. Download these into your `mods` folder:
    - [McMCP](https://github.com/dnlblasco/McMCP/releases/latest) (under Assets, the `.jar` with your Minecraft version in its name)
    - [Fabric API](https://modrinth.com/mod/fabric-api)

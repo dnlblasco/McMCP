@@ -62,13 +62,21 @@ class ScreenController(
         val field = if (widgetId != null) {
             findElement(screen, widgetId)
         } else {
+            //#if MC >= 11904
             elements(screen).firstOrNull { it.isFocused && (it is EditBox || it is MultiLineEditBox) }
+            //#else
+            //$$ elements(screen).firstOrNull { (it as? AbstractWidget)?.isFocused == true && (it is EditBox || it is MultiLineEditBox) }
+            //#endif
                 ?: throw ToolException("No text field is focused. Pass the widget_id of a text field from screen_get.")
         }
         if (field !is EditBox && field !is MultiLineEditBox) throw ToolException("Widget $widgetId is not a text field.")
 
         screen.setFocused(field)
+        //#if MC >= 11904
         field.setFocused(true)
+        //#else
+        //$$ (field as? EditBox)?.setFocus(true)
+        //#endif
         if (replace) {
             if (field is EditBox) field.value = "" else (field as MultiLineEditBox).setValue("")
         }

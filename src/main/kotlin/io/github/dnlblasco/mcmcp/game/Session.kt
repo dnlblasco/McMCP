@@ -124,8 +124,10 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
             Compat.setScreen(client, title)
             //#if MC >= 12005
             ConnectScreen.startConnecting(title, client, ServerAddress.parseString(address), data, false, null)
-            //#else
+            //#elseif MC >= 12000
             //$$ ConnectScreen.startConnecting(title, client, ServerAddress.parseString(address), data, false)
+            //#else
+            //$$ ConnectScreen.startConnecting(title, client, ServerAddress.parseString(address), data)
             //#endif
             title
         }

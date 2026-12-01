@@ -55,8 +55,12 @@ fun readPlayer(client: Minecraft): JsonObject {
                     //$$ addProperty("id", BuiltInRegistries.MOB_EFFECT.getKey(effect.effect).toString())
                     //#endif
                     addProperty("level", effect.amplifier + 1)
+                    //#if MC >= 11904
                     if (effect.isInfiniteDuration) addProperty("infinite", true)
                     else addProperty("seconds_left", effect.duration / 20)
+                    //#else
+                    //$$ addProperty("seconds_left", effect.duration / 20)
+                    //#endif
                 })
             }
         })

@@ -241,21 +241,31 @@ object Compat {
     fun pixels(image: NativeImage): IntArray {
         //#if MC >= 12102
         return image.pixels
+        //#elseif MC >= 11904
+        //$$ val abgr = image.pixelsRGBA
+        //$$ return IntArray(abgr.size) { (abgr[it] and 0xFF00FF00.toInt()) or (abgr[it] and 0xFF shl 16) or (abgr[it] ushr 16 and 0xFF) }
         //#else
-        //$$ return image.pixelsRGBA.let { abgr -> IntArray(abgr.size) { (abgr[it] and 0xFF00FF00.toInt()) or (abgr[it] and 0xFF shl 16) or (abgr[it] ushr 16 and 0xFF) } }
+        //$$ val abgr = IntArray(image.width * image.height) { image.getPixelRGBA(it % image.width, it / image.width) }
+        //$$ return IntArray(abgr.size) { (abgr[it] and 0xFF00FF00.toInt()) or (abgr[it] and 0xFF shl 16) or (abgr[it] ushr 16 and 0xFF) }
         //#endif
     }
 
     fun onHud(id: String, draw: (GuiGraphics) -> Unit) {
         //#if MC >= 12106
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("mcmcp", id)) { graphics, _ -> draw(graphics) }
-        //#else
+        //#elseif MC >= 12000
         //$$ HudRenderCallback.EVENT.register { graphics, _ -> draw(graphics) }
+        //#else
+        //$$ HudRenderCallback.EVENT.register { pose, _ -> draw(GuiGraphics(pose)) }
         //#endif
     }
 
     fun onScreenDrawn(screen: Screen, draw: (GuiGraphics) -> Unit) {
+        //#if MC >= 12000
         ScreenEvents.afterRender(screen).register { _, graphics, _, _, _ -> draw(graphics) }
+        //#else
+        //$$ ScreenEvents.afterRender(screen).register { _, pose, _, _, _ -> draw(GuiGraphics(pose)) }
+        //#endif
     }
 
     fun mainRenderTarget(client: Minecraft): RenderTarget = client.mainRenderTarget
