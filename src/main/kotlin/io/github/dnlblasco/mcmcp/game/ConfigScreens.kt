@@ -1,10 +1,9 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.platform.Platform
 import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.protocol.Category
 import io.github.dnlblasco.mcmcp.transport.ServerConfig
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
-import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.CycleButton
@@ -24,12 +23,12 @@ interface ConfigAccess {
 
 /** Adds the button that opens the McMCP settings to the game's options screen. */
 fun registerConfigButton(access: () -> ConfigAccess?) {
-    ScreenEvents.AFTER_INIT.register { client, screen, width, _ ->
+    Platform.onScreenInit { client, screen, addWidget ->
         val config = access()
         if (screen is OptionsScreen && config != null) {
-            Screens.getWidgets(screen).add(
+            addWidget(
                 Button.builder(Component.literal("McMCP...")) { Compat.setScreen(client, McMcpConfigScreen(client, screen, config)) }
-                    .bounds(width - 84, 6, 78, 20)
+                    .bounds(screen.width - 84, 6, 78, 20)
                     .build(),
             )
         }

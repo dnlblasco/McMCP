@@ -11,7 +11,7 @@
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "client": [{ "adapter": "kotlin", "value": "io.github.dnlblasco.mcmcp.McMcpClient" }]
+    "client": [{ "adapter": "kotlin", "value": "io.github.dnlblasco.mcmcp.platform.FabricEntrypoint" }]
   },
   "mixins": ["mcmcp.mixins.json"],
   "depends": {

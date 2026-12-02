@@ -1,8 +1,7 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.platform.Platform
 import io.github.dnlblasco.mcmcp.compat.Compat
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -32,14 +31,12 @@ fun registerControlIndicator(panicKey: KeyMapping) {
         graphics.text(font, hint, 10, 20, 0xFFAAAAAA.toInt())
     }
 
-    Compat.onHud("control_indicator", ::draw)
+    Platform.onHud("control_indicator", ::draw)
     // The HUD is not drawn in the main menu or behind most screens.
-    ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
-        Compat.onScreenDrawn(screen, ::draw)
-    }
+    Platform.onScreenDrawn(::draw)
 
     var released = false
-    ClientTickEvents.END_CLIENT_TICK.register { client ->
+    Platform.onTickEnd { client ->
         val mouse = client.mouseHandler
         if (ControlState.isActive) {
             if (mouse.isMouseGrabbed) mouse.releaseMouse()

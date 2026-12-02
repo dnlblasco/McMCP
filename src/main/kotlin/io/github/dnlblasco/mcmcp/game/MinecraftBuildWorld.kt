@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.platform.Platform
 import io.github.dnlblasco.mcmcp.compat.Compat
 import com.mojang.brigadier.exceptions.CommandSyntaxException
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
@@ -14,11 +15,6 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
-//#if MC >= 11903
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
-//#else
-//$$ import io.github.dnlblasco.mcmcp.compat.ChatHooks
-//#endif
 import net.minecraft.client.Minecraft
 import net.minecraft.client.server.IntegratedServer
 import net.minecraft.commands.arguments.blocks.BlockStateParser
@@ -65,11 +61,7 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
     private var hideCommandFeedbackUntil = 0L
 
     init {
-        //#if MC >= 11903
-        ClientReceiveMessageEvents.ALLOW_GAME.register { message, _ ->
-        //#else
-        //$$ ChatHooks.filter { message ->
-        //#endif
+        Platform.filterSystemMessages { message ->
             val key = (message.contents as? TranslatableContents)?.key
             key == null || System.nanoTime() - hideCommandFeedbackUntil > 0 ||
                 !(key.startsWith("commands.fill.") || key.startsWith("commands.setblock."))

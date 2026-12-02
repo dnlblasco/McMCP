@@ -4,8 +4,6 @@ import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.platform.InputConstants
 import java.util.Optional
 import net.minecraft.client.OptionInstance
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.Camera
 import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
@@ -17,7 +15,6 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
 import com.mojang.blaze3d.platform.NativeImage
-import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents
 import net.minecraft.SharedConstants
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Screenshot
@@ -78,14 +75,6 @@ object Compat {
         return KeyMapping("key.mcmcp.panic", InputConstants.KEY_F10, KeyMapping.Category.MISC)
     }
 
-    fun onScreenKey(screen: Screen, mapping: KeyMapping, onPress: () -> Unit) {
-        ScreenKeyboardEvents.allowKeyPress(screen).register { _, event ->
-            val pressed = mapping.matches(event)
-            if (pressed) onPress()
-            !pressed
-        }
-    }
-
     fun leaveWorld(client: Minecraft) {
         client.disconnectFromWorld(Component.literal("Disconnected"))
     }
@@ -136,14 +125,6 @@ object Compat {
 
     /** The pixels of [image] as ARGB. */
     fun pixels(image: NativeImage): IntArray = image.pixels
-
-    fun onHud(id: String, draw: (GuiGraphicsExtractor) -> Unit) {
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("mcmcp", id)) { graphics, _ -> draw(graphics) }
-    }
-
-    fun onScreenDrawn(screen: Screen, draw: (GuiGraphicsExtractor) -> Unit) {
-        ScreenEvents.afterExtract(screen).register { _, graphics, _, _, _ -> draw(graphics) }
-    }
 
     fun mainRenderTarget(client: Minecraft): RenderTarget = client.gameRenderer.mainRenderTarget()
 

@@ -4,12 +4,6 @@ import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.serialization.Codec
 import java.util.Optional
-//#if MC >= 12106
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
-//#else
-//$$ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback
-//#endif
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.Camera
 //#if MC >= 12100
 import net.minecraft.client.DeltaTracker
@@ -17,7 +11,6 @@ import net.minecraft.client.DeltaTracker
 //#endif
 import net.minecraft.client.Minecraft
 import net.minecraft.client.OptionInstance
-import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.screens.Overlay
 import net.minecraft.client.gui.screens.Screen
 //#if MC >= 12109
@@ -31,7 +24,6 @@ import net.minecraft.client.input.MouseButtonInfo
 //#endif
 import net.minecraft.client.gui.screens.TitleScreen
 import com.mojang.blaze3d.platform.NativeImage
-import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents
 import net.minecraft.SharedConstants
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Screenshot
@@ -51,7 +43,6 @@ import net.minecraft.network.chat.Component
 //#if MC >= 12111
 import net.minecraft.server.permissions.Permissions
 //#endif
-import net.minecraft.resources.Identifier
 
 /** The calls that differ between Minecraft versions, for 1.21.11 and older. */
 object Compat {
@@ -112,22 +103,6 @@ object Compat {
         return KeyMapping("key.mcmcp.panic", InputConstants.KEY_F10, KeyMapping.Category.MISC)
         //#else
         //$$ return KeyMapping("key.mcmcp.panic", InputConstants.KEY_F10, "key.categories.misc")
-        //#endif
-    }
-
-    fun onScreenKey(screen: Screen, mapping: KeyMapping, onPress: () -> Unit) {
-        //#if MC >= 12109
-        ScreenKeyboardEvents.allowKeyPress(screen).register { _, event ->
-            val pressed = mapping.matches(event)
-            if (pressed) onPress()
-            !pressed
-        }
-        //#else
-        //$$ ScreenKeyboardEvents.allowKeyPress(screen).register { _, key, scancode, _ ->
-        //$$     val pressed = mapping.matches(key, scancode)
-        //$$     if (pressed) onPress()
-        //$$     !pressed
-        //$$ }
         //#endif
     }
 
@@ -247,24 +222,6 @@ object Compat {
         //#else
         //$$ val abgr = IntArray(image.width * image.height) { image.getPixelRGBA(it % image.width, it / image.width) }
         //$$ return IntArray(abgr.size) { (abgr[it] and 0xFF00FF00.toInt()) or (abgr[it] and 0xFF shl 16) or (abgr[it] ushr 16 and 0xFF) }
-        //#endif
-    }
-
-    fun onHud(id: String, draw: (GuiGraphics) -> Unit) {
-        //#if MC >= 12106
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("mcmcp", id)) { graphics, _ -> draw(graphics) }
-        //#elseif MC >= 12000
-        //$$ HudRenderCallback.EVENT.register { graphics, _ -> draw(graphics) }
-        //#else
-        //$$ HudRenderCallback.EVENT.register { pose, _ -> draw(GuiGraphics(pose)) }
-        //#endif
-    }
-
-    fun onScreenDrawn(screen: Screen, draw: (GuiGraphics) -> Unit) {
-        //#if MC >= 12000
-        ScreenEvents.afterRender(screen).register { _, graphics, _, _, _ -> draw(graphics) }
-        //#else
-        //$$ ScreenEvents.afterRender(screen).register { _, pose, _, _, _ -> draw(GuiGraphics(pose)) }
         //#endif
     }
 

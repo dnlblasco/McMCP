@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp
 
+import io.github.dnlblasco.mcmcp.platform.Platform
 import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
 import io.github.dnlblasco.mcmcp.bridge.TaskScheduler
@@ -53,13 +54,10 @@ import io.github.dnlblasco.mcmcp.tools.buildViewTools
 import com.google.gson.JsonObject
 import java.io.IOException
 import java.nio.file.Path
-import net.fabricmc.api.ClientModInitializer
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
-import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import org.slf4j.LoggerFactory
 
-object McMcpClient : ClientModInitializer {
+object McMcpClient {
     private const val MOD_ID = "mcmcp"
     private val logger = LoggerFactory.getLogger(MOD_ID)
     private val logs = RingBuffer<LogEntry>(5000)
@@ -79,20 +77,20 @@ object McMcpClient : ClientModInitializer {
     @Volatile
     private var permissions = Permissions()
 
-    override fun onInitializeClient() {
+    /** Called once by the mod loader's entrypoint. */
+    fun initialize() {
         captureLogs(logs)
         captureChat(chat)
         registerControlIndicator(registerPanicKey(scheduler))
         registerConfigButton { access }
-        ClientLifecycleEvents.CLIENT_STARTED.register(::start)
-        ClientLifecycleEvents.CLIENT_STOPPING.register { stop() }
+        Platform.onClientStarted(::start)
+        Platform.onClientStopping { stop() }
     }
 
     private fun start(client: Minecraft) {
         // A broken MCP server should never take the game down with it.
         try {
-            val loader = FabricLoader.getInstance()
-            val path = loader.configDir.resolve("$MOD_ID.toml")
+            val path = Platform.configDir().resolve("$MOD_ID.toml")
             use(ServerConfig.loadOrCreate(path))
             val bridge = ClientBridge(client::execute)
             val input = InputController(client, bridge, scheduler)
@@ -101,7 +99,7 @@ object McMcpClient : ClientModInitializer {
             val buildWorld = MinecraftBuildWorld(client, bridge)
             this.buildWorld = buildWorld
             val builds = BuildSession(buildWorld)
-            val schematics = Schematics(loader.configDir.resolve(MOD_ID).resolve("schematics")) { Compat.dataVersion() }
+            val schematics = Schematics(Platform.configDir().resolve(MOD_ID).resolve("schematics")) { Compat.dataVersion() }
             val scripts = ScriptRunner(
                 callTool = { name, arguments -> handler.call(name, arguments) },
                 stopReason = {
@@ -110,12 +108,12 @@ object McMcpClient : ClientModInitializer {
                 onAbort = { handler.call("release_all", JsonObject()) },
             )
             handler = McpHandler(
-                serverVersion = loader.getModContainer(MOD_ID).get().metadata.version.friendlyString,
+                serverVersion = Platform.modVersion(),
                 tools = queryTools(client, bridge) + sessionTools(Session(client, bridge)) +
                     inputTools(input) +
                     screenTools(ScreenController(client, bridge) { permissions }) +
                     settingsTools(SettingsController(client), bridge) +
-                    scriptTools(scripts, ScriptStore(loader.configDir.resolve(MOD_ID).resolve("scripts"))) +
+                    scriptTools(scripts, ScriptStore(Platform.configDir().resolve(MOD_ID).resolve("scripts"))) +
                     buildTools(builds) + buildViewTools(builds, buildWorld::source, BuildCamera(client, bridge, capture), schematics) + listOf(
                     LogsReadTool(logs) { listOf(client.user.accessToken, config.token) },
                     ChatReadTool(chat),

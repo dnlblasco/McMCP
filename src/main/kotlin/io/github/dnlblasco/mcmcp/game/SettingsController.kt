@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.platform.Platform
 import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.tools.GameSettings
 import com.google.gson.JsonArray
@@ -9,7 +10,6 @@ import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.serialization.JsonOps
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import java.util.Optional
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.OptionInstance
@@ -93,7 +93,7 @@ class SettingsController(private val client: Minecraft) : GameSettings {
             }
         }
         val reserved = client.options.keyMappings.find {
-            it.name.startsWith("key.mcmcp.") && key != InputConstants.UNKNOWN && KeyMappingHelper.getBoundKeyOf(it) == key
+            it.name.startsWith("key.mcmcp.") && key != InputConstants.UNKNOWN && Platform.boundKey(it) == key
         }
         if (reserved != null) throw ToolException("That key is reserved for '${reserved.name}'. Pick another one.")
 

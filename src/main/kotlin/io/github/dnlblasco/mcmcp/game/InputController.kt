@@ -1,5 +1,6 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.platform.Platform
 import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.tools.Input
 import com.google.gson.JsonObject
@@ -12,8 +13,6 @@ import io.github.dnlblasco.mcmcp.protocol.ToolException
 import java.time.Duration
 import kotlin.math.atan2
 import kotlin.math.hypot
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.PauseScreen
@@ -40,7 +39,7 @@ class InputController(
     private val scheduler: TaskScheduler,
 ) : Input {
     init {
-        ClientTickEvents.START_CLIENT_TICK.register { scheduler.tick() }
+        Platform.onTickStart { scheduler.tick() }
     }
 
     override fun move(direction: String, durationMs: Int, sprint: Boolean, jump: Boolean, sneak: Boolean): JsonObject = run {
@@ -141,7 +140,7 @@ class InputController(
             }
             else -> throw ToolException("Pass exactly one of 'action' or 'key'")
         }
-        val bound = client.options.keyMappings.filter { !it.isUnbound && KeyMappingHelper.getBoundKeyOf(it) == key }
+        val bound = client.options.keyMappings.filter { !it.isUnbound && Platform.boundKey(it) == key }
         if (bound.isEmpty()) throw ToolException("No game action is bound to that key.")
         object : KeyTask(ticks(holdMs).coerceAtLeast(1)) {
             override fun press(player: LocalPlayer) {
@@ -196,7 +195,7 @@ class InputController(
 
     private fun boundKey(mapping: KeyMapping): InputConstants.Key {
         if (mapping.isUnbound) throw ToolException("The action '${mapping.name}' has no key bound to it in the game controls.")
-        return KeyMappingHelper.getBoundKeyOf(mapping)
+        return Platform.boundKey(mapping)
     }
 
     private fun anglesTo(player: LocalPlayer, point: Vec3): Pair<Double, Double> {

@@ -1,11 +1,11 @@
 package io.github.dnlblasco.mcmcp.game
 
+import io.github.dnlblasco.mcmcp.platform.Platform
 import io.github.dnlblasco.mcmcp.compat.Compat
 import io.github.dnlblasco.mcmcp.bridge.ClientBridge
 import io.github.dnlblasco.mcmcp.protocol.ToolException
 import io.github.dnlblasco.mcmcp.tools.Frame
 import java.util.concurrent.CompletableFuture
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.Minecraft
 
 class ScreenCapture(private val client: Minecraft, private val bridge: ClientBridge) {
@@ -15,7 +15,7 @@ class ScreenCapture(private val client: Minecraft, private val bridge: ClientBri
     private val delayed = mutableListOf<Delayed>()
 
     init {
-        ClientTickEvents.END_CLIENT_TICK.register {
+        Platform.onTickEnd {
             val due = delayed.filter { --it.ticksLeft <= 0 }
             delayed.removeAll(due)
             due.forEach { it.action() }
