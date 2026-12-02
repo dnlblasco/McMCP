@@ -1,0 +1,19 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "mcmcp"
+version = "${version}"
+displayName = "McMCP"
+description = "An MCP server inside Minecraft, so an assistant can play, build and use the game."
+
+[[mixins]]
+config = "mcmcp.mixins.json"
+
+[[dependencies.mcmcp]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft}]"
+ordering = "NONE"
+side = "CLIENT"
