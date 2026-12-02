@@ -54,13 +54,14 @@ dependencies {
     for (library in libraries) {
         implementation(library)
         jarJar(library)
-        // Before 26.1, libraries that are not mods have to be put on the game classpath of dev runs explicitly.
-        if (mcNumber < 260100) "additionalRuntimeClasspath"(library)
+        // Before 1.21.9, libraries that are not mods have to be put on the game classpath of dev runs explicitly.
+        if (mcNumber < 12109) "additionalRuntimeClasspath"(library)
     }
 }
 
 // Plain renames between versions, applied to every source file for versions older than the number.
 val renames = listOf(
+    260100 to ("\"alignWithEntity\"" to "\"setup\""),
     11901 to ("import net.minecraft.client.gui.components.MultiLineEditBox\n" to ""),
     11901 to ("MultiLineEditBox" to "EditBox"),
     11903 to ("fun updateWidgetNarration(" to "fun updateNarration("),
@@ -189,7 +190,8 @@ tasks.matching { it.name in setOf("compileKotlin", "compileJava", "processResour
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    // Older NeoForge releases cannot run on a newer Java than their own.
+    toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
 }
 kotlin {
     compilerOptions {
@@ -204,13 +206,15 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.processResources {
     val values = mapOf("version" to project.version.toString(), "minecraft" to mc)
     val java = javaVersion
+    val mixins = listOf("MinecraftMixin") + if (mcNumber < 260100) listOf("GameRendererMixin") else emptyList()
+    inputs.property("mixins", mixins)
     inputs.properties(values)
     inputs.property("java", java)
     filesMatching("META-INF/*mods.toml") {
         expand(values)
     }
     filesMatching("mcmcp.mixins.json") {
-        filter { line: String -> line.replace("JAVA_25", "JAVA_$java") }
+        filter { line: String -> line.replace("JAVA_25", "JAVA_$java").replace("\"MinecraftMixin\"", mixins.joinToString { "\"$it\"" }) }
     }
 }
 
