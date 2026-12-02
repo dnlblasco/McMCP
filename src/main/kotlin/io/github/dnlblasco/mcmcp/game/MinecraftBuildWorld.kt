@@ -14,10 +14,17 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
+//#if MC >= 11903
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
+//#else
+//$$ import io.github.dnlblasco.mcmcp.compat.ChatHooks
+//#endif
 import net.minecraft.client.Minecraft
 import net.minecraft.client.server.IntegratedServer
 import net.minecraft.commands.arguments.blocks.BlockStateParser
+//#if MC < 11903
+//$$ import net.minecraft.core.Registry
+//#endif
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.contents.TranslatableContents
@@ -58,7 +65,11 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
     private var hideCommandFeedbackUntil = 0L
 
     init {
+        //#if MC >= 11903
         ClientReceiveMessageEvents.ALLOW_GAME.register { message, _ ->
+        //#else
+        //$$ ChatHooks.filter { message ->
+        //#endif
             val key = (message.contents as? TranslatableContents)?.key
             key == null || System.nanoTime() - hideCommandFeedbackUntil > 0 ||
                 !(key.startsWith("commands.fill.") || key.startsWith("commands.setblock."))
@@ -151,7 +162,11 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
 
     /** Checks every kind of block before anything is placed, so that a typo does not leave half a build behind. */
     private fun resolve(kinds: Set<BlockSpec>): Map<BlockSpec, BlockState> {
+        //#if MC >= 11903
         val blocks = bridge.call { client.connection!!.registryAccess().lookupOrThrow(Registries.BLOCK) }
+        //#else
+        //$$ val blocks = Registry.BLOCK
+        //#endif
         val errors = ArrayList<String>()
         val result = kinds.associateWith { kind ->
             try {
@@ -277,7 +292,7 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
                 for ((box, state) in batch) {
                     val block = BlockStateParser.serialize(state)
                     val (a, b) = box.min to box.max
-                    connection.sendCommand(
+                    runCommand(client,
                         if (a == b) "setblock ${a.x} ${a.y} ${a.z} $block" else "fill ${a.x} ${a.y} ${a.z} ${b.x} ${b.y} ${b.z} $block",
                     )
                 }

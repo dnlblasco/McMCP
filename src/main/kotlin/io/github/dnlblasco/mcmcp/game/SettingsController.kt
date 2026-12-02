@@ -22,9 +22,14 @@ class SettingsController(private val client: Minecraft) : GameSettings {
         val named = options.javaClass.methods
             .filter { it.parameterCount == 0 && it.returnType == OptionInstance::class.java }
             .associate { Names.method(it.name) to it.invoke(options) as OptionInstance<*> }
+        //#if MC >= 11903
         val volumes = SoundSource.entries.associate {
             "soundVolume.${it.name.lowercase()}" to options.getSoundSourceOptionInstance(it)
         }
+        //#else
+        //$$ // The volume sliders are not options of their own before 1.19.3.
+        //$$ val volumes = emptyMap<String, OptionInstance<*>>()
+        //#endif
         (named + volumes).toSortedMap()
     }
 

@@ -62,7 +62,7 @@ class BuildCamera(
                 val id = player.uuid
                 server.execute { server.playerList.getPlayer(id)?.connection?.teleport(pose.x, y, pose.z, yaw, pitch) }
             } else {
-                client.connection?.sendCommand(String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f %.1f %.1f", pose.x, y, pose.z, yaw, pitch))
+                runCommand(client, String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f %.1f %.1f", pose.x, y, pose.z, yaw, pitch))
             }
             y
         } ?: return

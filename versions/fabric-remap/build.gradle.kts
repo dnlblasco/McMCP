@@ -53,6 +53,9 @@ dependencies {
 
 // Plain renames between versions, applied to every source file for versions older than the number.
 val renames = listOf(
+    11901 to ("import net.minecraft.client.gui.components.MultiLineEditBox\n" to ""),
+    11901 to ("MultiLineEditBox" to "EditBox"),
+    11903 to ("fun updateWidgetNarration(" to "fun updateNarration("),
     12100 to ("gui.screens.options.OptionsScreen" to "gui.screens.OptionsScreen"),
     12111 to ("resources.Identifier" to "resources.ResourceLocation"),
     12111 to ("Identifier.tryParse" to "ResourceLocation.tryParse"),
@@ -73,6 +76,12 @@ val renames = listOf(
     11904 to ("net.minecraft.client.gui.components.StringWidget" to "io.github.dnlblasco.mcmcp.compat.StringWidget"),
     11904 to ("import net.minecraft.client.gui.layouts.LayoutElement\n" to ""),
     11904 to ("LayoutElement" to "AbstractWidget"),
+    11903 to ("import net.minecraft.core.registries.Registries\n" to ""),
+    11903 to ("net.minecraft.core.registries.BuiltInRegistries" to "net.minecraft.core.Registry"),
+    11903 to ("BuiltInRegistries." to "Registry."),
+    11903 to ("Registries.BLOCK" to "Registry.BLOCK_REGISTRY"),
+    11903 to ("Button.builder(" to "io.github.dnlblasco.mcmcp.compat.buttonBuilder("),
+    11903 to ("client.fps)" to "client.fpsString.substringBefore(' ').toIntOrNull() ?: 0)"),
 ).filter { mcNumber < it.first }.map { it.second }
 
 fun rename(text: String): String = renames.fold(text) { result, (from, to) -> result.replace(from, to) }
@@ -221,17 +230,23 @@ tasks.processResources {
     from(generateNames)
     val values = mapOf("version" to project.version.toString(), "minecraft" to mc)
     val java = javaVersion
+    // Fabric API used to be called just "fabric", a name its newer versions still answer to.
+    val fabricApiId = if (mcNumber < 11903) "fabric" else "fabric-api"
+    inputs.property("fabricApiId", fabricApiId)
+    val mixins = listOf("MinecraftMixin", "GameRendererMixin") + if (mcNumber < 11903) listOf("ChatComponentMixin", "GuiMixin") else emptyList()
+    inputs.property("mixins", mixins)
     inputs.properties(values)
     inputs.property("java", java)
     filesMatching("fabric.mod.json") {
         filter { line: String ->
             line.replace("\"java\": \">=25\"", "\"java\": \">=$java\"")
                 .replace("\"fabricloader\": \">=0.20.1\"", "\"fabricloader\": \">=0.16.0\"")
+                .replace("\"fabric-api\":", "\"$fabricApiId\":")
         }
         expand(values)
     }
     filesMatching("mcmcp.mixins.json") {
-        filter { line: String -> line.replace("JAVA_25", "JAVA_$java").replace("\"MinecraftMixin\"", "\"MinecraftMixin\", \"GameRendererMixin\"") }
+        filter { line: String -> line.replace("JAVA_25", "JAVA_$java").replace("\"MinecraftMixin\"", mixins.joinToString { "\"$it\"" }) }
     }
 }
 
