@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        build: [fabric-remap, neoforge]
+        build: [fabric-remap, neoforge, neoforge-gradle]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -84,7 +84,7 @@ jobs:
               if [ $attempt = 3 ]; then echo "::error::$mc failed to build"; exit 1; fi
               sleep 60
             done
-            find $dir/build/$mc/libs -name 'mcmcp-*.jar' ! -name '*-sources.jar' -exec cp {} dist/ \;
+            find $dir/build/$mc/libs -name 'mcmcp-*.jar' ! -name '*-sources.jar' ! -name '*-slim.jar' -exec cp {} dist/ \;
             rm -rf $dir/build/$mc
             echo "::endgroup::"
           done
