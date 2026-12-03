@@ -210,8 +210,14 @@ tasks.processResources {
     inputs.property("mixins", mixins)
     inputs.properties(values)
     inputs.property("java", java)
+    // NeoForge read the same file as Forge, with its older syntax, until 20.5.
+    val legacyToml = mcNumber < 12005
+    inputs.property("legacyToml", legacyToml)
     filesMatching("META-INF/*mods.toml") {
         expand(values)
+        if (legacyToml) {
+            name = "mods.toml"
+        }
     }
     filesMatching("mcmcp.mixins.json") {
         filter { line: String -> line.replace("JAVA_25", "JAVA_$java").replace("\"MinecraftMixin\"", mixins.joinToString { "\"$it\"" }) }
