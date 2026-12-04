@@ -10,14 +10,15 @@ import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.core.LogEvent
 import org.apache.logging.log4j.core.LoggerContext
 import org.apache.logging.log4j.core.appender.AbstractAppender
-import org.apache.logging.log4j.core.config.Property
 
 private val TIME = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault())
 private const val MAX_STACK_LINES = 30
 
 /** Copies everything that reaches the root logger into [buffer]. */
 fun captureLogs(buffer: RingBuffer<LogEntry>) {
-    val appender = object : AbstractAppender("McMCP", null, null, true, Property.EMPTY_ARRAY) {
+    // The older constructor and timeMillis: the log4j of some loaders predates their replacements.
+    @Suppress("DEPRECATION")
+    val appender = object : AbstractAppender("McMCP", null, null, true) {
         override fun append(event: LogEvent) {
             val message = buildString {
                 append(event.message.formattedMessage)
@@ -27,7 +28,7 @@ fun captureLogs(buffer: RingBuffer<LogEntry>) {
             }
             val level = LogLevel.entries.find { it.name == event.level.name() } ?: LogLevel.INFO
             val logger = event.loggerName.orEmpty().substringAfterLast('.').ifEmpty { "root" }
-            buffer.add(LogEntry(TIME.format(Instant.ofEpochMilli(event.instant.epochMillisecond)), level, logger, message))
+            buffer.add(LogEntry(TIME.format(Instant.ofEpochMilli(event.timeMillis)), level, logger, message))
         }
     }
     appender.start()

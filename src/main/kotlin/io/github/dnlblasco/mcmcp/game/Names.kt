@@ -37,6 +37,12 @@ internal object Names {
 
     fun field(owner: Class<*>, name: String): Field {
         val runtimeName = fields[of(owner) + "#" + name] ?: name
-        return owner.getDeclaredField(runtimeName).apply { isAccessible = true }
+        // A development run has the table but not the obfuscated game.
+        val field = try {
+            owner.getDeclaredField(runtimeName)
+        } catch (_: NoSuchFieldException) {
+            owner.getDeclaredField(name)
+        }
+        return field.apply { isAccessible = true }
     }
 }
