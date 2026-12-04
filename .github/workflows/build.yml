@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        build: [fabric-remap, neoforge, neoforge-gradle]
+        build: [fabric-remap, neoforge, neoforge-gradle, forge]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
