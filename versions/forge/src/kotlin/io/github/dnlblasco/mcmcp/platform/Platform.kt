@@ -27,7 +27,7 @@ object Platform {
     fun configDir(): Path = FMLPaths.CONFIGDIR.get()
 
     fun modVersion(): String {
-        //#if MC >= 12106
+        //#if MC >= 260100
         val container = ModList.getModContainerById("mcmcp")
         //#else
         //$$ val container = ModList.get().getModContainerById("mcmcp")
@@ -79,8 +79,11 @@ object Platform {
     //#endif
 
     fun registerKey(mapping: KeyMapping): KeyMapping {
-        //#if MC >= 12106
+        //#if MC >= 12109
         RegisterKeyMappingsEvent.BUS.addListener(Consumer<RegisterKeyMappingsEvent> { it.register(mapping) })
+        //#elseif MC >= 12106
+        //$$ RegisterKeyMappingsEvent.getBus(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().modBusGroup)
+        //$$     .addListener(Consumer<RegisterKeyMappingsEvent> { it.register(mapping) })
         //#else
         //$$ modBus.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, false, RegisterKeyMappingsEvent::class.java) { it.register(mapping) }
         //#endif

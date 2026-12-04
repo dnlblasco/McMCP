@@ -81,7 +81,18 @@ val renames = listOf(
     11903 to ("client.fps)" to "client.fpsString.substringBefore(' ').toIntOrNull() ?: 0)"),
 ).filter { mcNumber < it.first }.map { it.second }
 
-fun rename(text: String): String = renames.fold(text) { result, (from, to) -> result.replace(from, to) }
+// Forge only ships MixinExtras since 1.21.10. Before that the same hooks are plain redirects.
+val withoutMixinExtras = listOf(
+    "com.llamalad7.mixinextras.injector.ModifyExpressionValue" to "org.spongepowered.asm.mixin.injection.Redirect",
+    "@ModifyExpressionValue(" to "@Redirect(",
+    "pauseOnLostFocus(boolean original)" to "pauseOnLostFocus(net.minecraft.client.Options options)",
+    "return original && !" to "return options.pauseOnLostFocus && !",
+    "isMouseGrabbed(boolean original)" to "isMouseGrabbed(net.minecraft.client.MouseHandler handler)",
+    "return original || " to "return handler.isMouseGrabbed() || ",
+).takeIf { mcNumber < 12110 }.orEmpty()
+
+fun rename(text: String): String =
+    (renames + withoutMixinExtras).fold(text) { result, (from, to) -> result.replace(from, to) }
 
 fun preprocess(text: String, name: String): String {
     class Frame(val parentActive: Boolean, var taken: Boolean, var active: Boolean)
