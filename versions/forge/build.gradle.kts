@@ -50,6 +50,10 @@ dependencies {
     implementation(minecraft.dependency("net.minecraftforge:forge:$forgeVersion"))
     implementation("net.blueva:luak-core-jvm:26.14")
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
+    if (mc == "1.21") {
+        // The launcher of Forge 51 needs this version, and something in development asks for a newer one.
+        configurations.all { resolutionStrategy.force("net.sf.jopt-simple:jopt-simple:5.0.4") }
+    }
 }
 
 // Plain renames between versions, applied to every source file for versions older than the number.
