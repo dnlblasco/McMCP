@@ -6,7 +6,7 @@ import java.util.function.Consumer
 import java.util.function.Predicate
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
@@ -126,63 +126,71 @@ object Platform {
         //#endif
     }
 
-    fun onScreenDrawn(draw: (GuiGraphicsExtractor) -> Unit) {
-        //#if MC >= 12106
-        ScreenEvent.Render.Post.BUS.addListener(Consumer<ScreenEvent.Render.Post> { draw(it.guiGraphics) })
+    fun onScreenDrawn(draw: (GuiGraphics) -> Unit) {
+        //#if MC >= 12000
+        listen<ScreenEvent.Render.Post> { draw(it.guiGraphics) }
         //#else
-        //$$ listen<ScreenEvent.Render.Post> { draw(it.guiGraphics) }
+//$$ listen<ScreenEvent.Render.Post> { draw(GuiGraphics(it.poseStack)) }
         //#endif
     }
 
-    fun onHud(id: String, draw: (GuiGraphicsExtractor) -> Unit) {
+    fun onHud(id: String, draw: (GuiGraphics) -> Unit) {
         // Fired right before the chat is drawn, which happens in every frame of the HUD.
-        //#if MC >= 12106
-        CustomizeGuiOverlayEvent.Chat.BUS.addListener(Consumer<CustomizeGuiOverlayEvent.Chat> { draw(it.guiGraphics) })
+        //#if MC >= 12000
+        listen<CustomizeGuiOverlayEvent.Chat> { draw(it.guiGraphics) }
         //#else
-        //$$ listen<CustomizeGuiOverlayEvent.Chat> { draw(it.guiGraphics) }
+//$$ listen<CustomizeGuiOverlayEvent.Chat> { draw(GuiGraphics(it.poseStack)) }
         //#endif
     }
 
     /** Calls [listener] with every message shown to the player. The kind is chat, system or action_bar. */
     fun onMessage(listener: (kind: String, sender: String?, text: String) -> Unit) {
-        //#if MC >= 12106
-        ClientChatReceivedEvent.BUS.addListener(
-            Consumer<ClientChatReceivedEvent> { listener("chat", senderName(it), it.message.string) },
-        )
-        SystemMessageReceivedEvent.BUS.addListener(
-            Consumer<SystemMessageReceivedEvent> { listener(if (it.isOverlay) "action_bar" else "system", null, it.message.string) },
-        )
-        //#else
-        //$$ listen<ClientChatReceivedEvent> { event ->
-        //$$     val system = event as? ClientChatReceivedEvent.System
-        //$$     when {
-        //$$         system == null -> listener("chat", senderName(event), event.message.string)
-        //$$         system.isOverlay -> listener("action_bar", null, event.message.string)
-        //$$         else -> listener("system", null, event.message.string)
-        //$$     }
-        //$$ }
-        //#endif
+        listen<ClientChatReceivedEvent> { event ->
+            //#if MC >= 11902
+            val system = event as? ClientChatReceivedEvent.System
+            val kind = when {
+                system == null -> "chat"
+                system.isOverlay -> "action_bar"
+                else -> "system"
+            }
+            //#else
+//$$ val kind = if (isSystem(event)) "system" else "chat"
+            //#endif
+            listener(kind, if (kind == "chat") senderName(event) else null, event.message.string)
+        }
     }
 
+    //#if MC < 11902
+//$$ private fun isSystem(event: ClientChatReceivedEvent): Boolean {
+    //#if MC >= 11901
+//$$     return event.isSystem
+    //#else
+//$$     return event.chatSender == null || event.chatSender?.uuid() == java.util.UUID(0, 0)
+    //#endif
+//$$ }
+    //#endif
+
     private fun senderName(event: ClientChatReceivedEvent): String? {
-        val profile = Minecraft.getInstance().connection?.getPlayerInfo(event.sender)?.profile ?: return null
-        //#if MC >= 12109
-        return profile.name()
+        //#if MC >= 11903
+        val id = event.sender
+        //#elseif MC >= 11901
+//$$ val id = event.messageSigner?.profileId() ?: return null
         //#else
-        //$$ return profile.name
+//$$ val id = event.chatSender?.uuid() ?: return null
         //#endif
+        return Minecraft.getInstance().connection?.getPlayerInfo(id)?.profile?.name
     }
 
     /** System messages for which [allow] returns false are not shown. */
     fun filterSystemMessages(allow: (Component) -> Boolean) {
-        //#if MC >= 12106
-        SystemMessageReceivedEvent.BUS.addListener(
-            Predicate<SystemMessageReceivedEvent> { !it.isOverlay && !allow(it.message) },
-        )
+        //#if MC >= 11902
+        listen<ClientChatReceivedEvent.System> { event ->
+            if (!event.isOverlay && !allow(event.message)) event.isCanceled = true
+        }
         //#else
-        //$$ listen<ClientChatReceivedEvent.System> { event ->
-        //$$     if (!event.isOverlay && !allow(event.message)) event.isCanceled = true
-        //$$ }
+//$$ listen<ClientChatReceivedEvent> { event ->
+//$$     if (isSystem(event) && !allow(event.message)) event.isCanceled = true
+//$$ }
         //#endif
     }
 }
