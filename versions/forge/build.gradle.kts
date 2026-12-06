@@ -42,6 +42,15 @@ minecraft {
         register("client") {
             // -Psmoke runs the client in a throwaway directory of its own, one per Minecraft version.
             workingDir = layout.projectDirectory.dir(if (hasProperty("smoke")) "build/smoke/$mc" else "run")
+            if (mc == "1.20.2") {
+                // The launcher of Forge 48 has to be told where the mod is, libraries included.
+                val libraries = configurations.detachedConfiguration(
+                    dependencies.create("net.blueva:luak-core-jvm:26.14"),
+                    dependencies.create("org.jetbrains.kotlin:kotlin-stdlib:2.5.0"),
+                ).files.filter { it.name.startsWith("kotlin-stdlib-") || it.name.startsWith("luak-core-jvm-") }
+                val paths = listOf(layout.buildDirectory.dir("sourceSets/main").get().asFile) + libraries
+                environment("MOD_CLASSES", paths.joinToString(File.pathSeparator) { "mcmcp%%" + it.absolutePath })
+            }
         }
     }
 }
