@@ -88,6 +88,12 @@ jobs:
             rm -rf $dir/build/$mc
             echo "::endgroup::"
           done
+      - name: Build for NeoForge 1.20.1
+        if: matrix.build == 'forge-legacy'
+        run: |
+          dir=versions/forge-legacy
+          ./gradlew -p $dir build -Pmc=1.20.1 -Ploader=neoforge -PmodVersion=${{ needs.prepare.outputs.version }}
+          find $dir/build/1.20.1/libs -name 'mcmcp-neoforge-*.jar' ! -name '*-sources.jar' ! -name '*-slim.jar' -exec cp {} dist/ \;
       - uses: actions/upload-artifact@v4
         with:
           name: jars-${{ matrix.build }}

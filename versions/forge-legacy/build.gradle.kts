@@ -15,6 +15,8 @@ plugins {
 val mc = (findProperty("mc") ?: "1.20.1").toString()
 val mcNumber = mc.split(".").map(String::toInt).let { it[0].let { major -> if (major == 1) 0 else major * 10000 } + it[1] * 100 + it.getOrElse(2) { 0 } }
     .let { if (mc.startsWith("1.")) 10000 + it else it }
+// NeoForge 1.20.1 is still a drop-in fork of Forge, built the same way: -Ploader=neoforge.
+val loaderName = (findProperty("loader") ?: "forge").toString()
 val forgeVersions = file("forge.properties").readLines()
     .filter { "=" in it }
     .associate { it.substringBefore("=") to it.substringAfter("=") }
@@ -27,11 +29,17 @@ val javaVersion = when {
 
 version = (findProperty("modVersion") ?: "0.1.0").toString()
 group = "io.github.dnlblasco"
-base.archivesName = "mcmcp-forge-$mc"
+base.archivesName = "mcmcp-$loaderName-$mc"
 layout.buildDirectory = file("build/$mc")
 
 legacyForge {
-    version = forgeVersion
+    if (loaderName == "neoforge") {
+        enable {
+            neoForgeVersion = "1.20.1-47.1.106"
+        }
+    } else {
+        version = forgeVersion
+    }
     runs {
         register("client") {
             client()
