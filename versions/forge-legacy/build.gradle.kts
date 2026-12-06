@@ -3,6 +3,7 @@
 //   ./gradlew -p versions/forge-legacy build -Pmc=1.20.1
 //
 // The sources go through the same preprocessor as versions/fabric-remap, see there.
+import java.util.zip.ZipFile
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -308,4 +309,15 @@ val reobfShadowJar = obfuscation.reobfuscate(tasks.shadowJar, sourceSets.main.ge
 }
 tasks.assemble {
     dependsOn(reobfShadowJar)
+}
+
+// A jar without these loads as nothing at all, and nothing else would notice.
+tasks.shadowJar {
+    doLast {
+        ZipFile(archiveFile.get().asFile).use { jar ->
+            val required = listOf("META-INF/mods.toml", "pack.mcmeta", "mcmcp.mixins.json")
+            val missing = required.filter { jar.getEntry(it) == null }
+            check(missing.isEmpty()) { "The jar is missing $missing" }
+        }
+    }
 }
