@@ -43,7 +43,11 @@ fun findBlocks(client: Minecraft, query: String, radius: Int, limit: Int, visibl
                 val bottom = level.getSectionYFromSectionIndex(index) shl 4
                 if (bottom > center.y + radius || bottom + 15 < center.y - radius) return@forEachIndexed
                 // The palette says whether the section can contain a match at all, which skips most of them.
+                //#if MC >= 11800
                 if (section.hasOnlyAir() || !section.maybeHas { matches(it) }) return@forEachIndexed
+                //#else
+                //$$ if (section == null || section.isEmpty || !section.maybeHas { matches(it) }) return@forEachIndexed
+                //#endif
                 for (x in 0..15) for (y in 0..15) for (z in 0..15) {
                     val state = section.getBlockState(x, y, z)
                     if (state.isAir || !matches(state)) continue

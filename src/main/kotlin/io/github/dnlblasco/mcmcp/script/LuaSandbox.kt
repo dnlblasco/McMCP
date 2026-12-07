@@ -75,7 +75,7 @@ internal class LuaSandbox(
                     first.istable() -> toJson(first).let {
                         when {
                             it is JsonObject -> it
-                            it is JsonArray && it.isEmpty -> JsonObject()
+                            it is JsonArray && it.size() == 0 -> JsonObject()
                             else -> fail("mc.$name takes a table with named arguments, like mc.$name({ key = value })")
                         }
                     }

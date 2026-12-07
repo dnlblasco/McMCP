@@ -24,7 +24,7 @@ class McpHandler(
     /** Returns the serialized response, or null if the message does not expect one. */
     fun handle(body: String): String? {
         val message = try {
-            JsonParser.parseString(body)
+            JsonParser().parse(body)
         } catch (e: Exception) {
             return error(JsonNull.INSTANCE, PARSE_ERROR, "Parse error")
         }
@@ -125,8 +125,8 @@ class McpHandler(
 
     /** A misspelled argument would otherwise be ignored and the call would quietly do something else. */
     private fun checkArgumentNames(tool: Tool, arguments: JsonObject) {
-        val known = (tool.inputSchema.get("properties") as? JsonObject)?.keySet() ?: return
-        val unknown = arguments.keySet() - known
+        val known = (tool.inputSchema.get("properties") as? JsonObject)?.entrySet()?.map { it.key } ?: return
+        val unknown = arguments.entrySet().map { it.key } - known.toSet()
         if (unknown.isEmpty()) return
         val valid = if (known.isEmpty()) "It takes no arguments." else "Valid arguments: ${known.joinToString()}."
         throw ToolException("${tool.name} has no argument ${unknown.joinToString { "'$it'" }}. $valid")

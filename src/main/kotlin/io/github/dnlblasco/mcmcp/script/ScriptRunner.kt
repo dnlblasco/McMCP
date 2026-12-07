@@ -133,7 +133,7 @@ class ScriptRunner(
     private fun structured(text: String): JsonElement {
         val trimmed = text.trim()
         if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-            runCatching { return JsonParser.parseString(trimmed) }
+            runCatching { return JsonParser().parse(trimmed) }
         }
         return com.google.gson.JsonPrimitive(text)
     }

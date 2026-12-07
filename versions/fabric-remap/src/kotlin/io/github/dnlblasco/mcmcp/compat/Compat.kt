@@ -137,8 +137,10 @@ object Compat {
     fun dataVersion(): Int {
         //#if MC >= 12106
         return SharedConstants.getCurrentVersion().dataVersion().version()
-        //#else
+        //#elseif MC >= 11800
         //$$ return SharedConstants.getCurrentVersion().dataVersion.version
+        //#else
+        //$$ return SharedConstants.getCurrentVersion().worldVersion
         //#endif
     }
 
@@ -153,8 +155,10 @@ object Compat {
     fun screenshot(target: RenderTarget, consumer: (NativeImage) -> Unit) {
         //#if MC >= 12105
         Screenshot.takeScreenshot(target) { consumer(it) }
-        //#else
+        //#elseif MC >= 11701
         //$$ consumer(Screenshot.takeScreenshot(target))
+        //#else
+        //$$ consumer(Screenshot.takeScreenshot(target.width, target.height, target))
         //#endif
     }
 
