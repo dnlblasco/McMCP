@@ -43,6 +43,10 @@ legacyForge {
     runs {
         register("client") {
             client()
+            if (mc == "1.18.1") {
+                // Forge 39 predates the Java 17 updates that closed this.
+                jvmArgument("--add-opens=java.base/java.lang.invoke=cpw.mods.securejarhandler")
+            }
             // -Psmoke runs the client in a throwaway directory of its own, one per Minecraft version.
             gameDirectory = file(if (hasProperty("smoke")) "build/smoke/$mc" else "run")
         }
@@ -75,6 +79,11 @@ dependencies {
 // Plain renames between versions, applied to every source file for versions older than the number.
 val renames = listOf(
     260100 to ("\"alignWithEntity\"" to "\"setup\""),
+    11900 to ("Component.literal(" to "net.minecraft.network.chat.TextComponent("),
+    11900 to ("Component.translatable(" to "net.minecraft.network.chat.TranslatableComponent("),
+    11900 to ("rebuildWidgets()" to "init(minecraft!!, width, height)"),
+    11900 to ("import net.minecraft.network.chat.contents.TranslatableContents\n" to ""),
+    11900 to ("(message.contents as? TranslatableContents)" to "(message as? net.minecraft.network.chat.TranslatableComponent)"),
     11901 to ("import net.minecraft.client.gui.components.MultiLineEditBox\n" to ""),
     11901 to ("MultiLineEditBox" to "EditBox"),
     11903 to ("fun updateWidgetNarration(" to "fun updateNarration("),
@@ -173,8 +182,15 @@ val compatSources = if (mcNumber >= 260100) {
 }
 val preprocessSources by tasks.registering {
     // Later directories replace files with the same path in earlier ones.
-    val inputDirs = listOf(root.resolve("src/main"), compatSources, file("src"))
-    val own = file("src")
+    val pre119 = mcNumber < 11900
+    val inputDirs = listOfNotNull(
+        root.resolve("src/main"),
+        compatSources,
+        root.resolve("versions/fabric-remap/src-pre119").takeIf { pre119 },
+        file("src"),
+        file("src-pre119").takeIf { pre119 },
+    )
+    val own = setOf(file("src"), file("src-pre119"))
     val output = layout.buildDirectory.dir("preprocessed")
     val number = mcNumber
     inputDirs.forEach { inputs.dir(it) }
@@ -186,7 +202,7 @@ val preprocessSources by tasks.registering {
         for (dir in inputDirs) {
             dir.walkTopDown().filter { it.isFile }.forEach { source ->
                 val path = source.relativeTo(dir).invariantSeparatorsPath
-                val fabricOnly = dir != own && ("/mcmcp/platform/" in path || path == "resources/fabric.mod.json")
+                val fabricOnly = dir !in own && ("/mcmcp/platform/" in path || path == "resources/fabric.mod.json")
                 if (!fabricOnly) {
                     val target = out.resolve(path)
                     target.parentFile.mkdirs()
