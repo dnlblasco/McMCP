@@ -53,6 +53,11 @@ dependencies {
 
 // Plain renames between versions, applied to every source file for versions older than the number.
 val renames = listOf(
+    11900 to ("Component.literal(" to "net.minecraft.network.chat.TextComponent("),
+    11900 to ("Component.translatable(" to "net.minecraft.network.chat.TranslatableComponent("),
+    11900 to ("rebuildWidgets()" to "init(minecraft!!, width, height)"),
+    11900 to ("import net.minecraft.network.chat.contents.TranslatableContents\n" to ""),
+    11900 to ("(message.contents as? TranslatableContents)" to "(message as? net.minecraft.network.chat.TranslatableComponent)"),
     11901 to ("import net.minecraft.client.gui.components.MultiLineEditBox\n" to ""),
     11901 to ("MultiLineEditBox" to "EditBox"),
     11903 to ("fun updateWidgetNarration(" to "fun updateNarration("),
@@ -139,7 +144,7 @@ fun preprocess(text: String, name: String): String {
 
 val root = rootDir.resolve("../..").normalize()
 val preprocessSources by tasks.registering {
-    val inputDirs = listOf(root.resolve("src/main"), file("src"))
+    val inputDirs = listOf(root.resolve("src/main"), file("src")) + listOfNotNull(file("src-pre119").takeIf { mcNumber < 11900 })
     val output = layout.buildDirectory.dir("preprocessed")
     val number = mcNumber
     inputDirs.forEach { inputs.dir(it) }

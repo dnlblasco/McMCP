@@ -59,9 +59,13 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
     }
 
     override fun worlds(): JsonObject {
+        //#if MC >= 11900
         val summaries = bridge.callAsync {
             client.levelSource.loadLevelSummaries(client.levelSource.findLevelCandidates())
         }
+        //#else
+        //$$ val summaries = bridge.call { client.levelSource.levelList }
+        //#endif
         return JsonObject().apply {
             add("worlds", JsonArray().apply {
                 summaries.sortedByDescending { it.lastPlayed }.forEach { world ->
@@ -95,8 +99,10 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
         client.execute { client.createWorldOpenFlows().openWorld(id) { Compat.setScreen(client, TitleScreen()) } }
         //#elseif MC >= 12003
         //$$ client.execute { client.createWorldOpenFlows().checkForBackupAndLoad(id) { Compat.setScreen(client, TitleScreen()) } }
-        //#else
+        //#elseif MC >= 11900
         //$$ client.execute { client.createWorldOpenFlows().loadLevel(initial, id) }
+        //#else
+        //$$ client.execute { client.loadLevel(id) }
         //#endif
 
         awaitWorld(timeout, initial) { screen ->
@@ -118,7 +124,12 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
             //#else
             //$$ val data = ServerData(address, address, false)
             //#endif
+            //#if MC >= 11900
             ServerList(client).apply { load() }.get(address)?.let { data.copyFrom(it) }
+            //#else
+            //$$ val saved = ServerList(client).apply { load() }
+            //$$ (0 until saved.size()).map(saved::get).find { it.ip == address }?.let { data.copyFrom(it) }
+            //#endif
             data.setResourcePackStatus(if (acceptResourcePacks) ServerPackStatus.ENABLED else ServerPackStatus.DISABLED)
             val title = TitleScreen()
             Compat.setScreen(client, title)

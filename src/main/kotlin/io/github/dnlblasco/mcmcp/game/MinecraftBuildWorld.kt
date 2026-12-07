@@ -162,7 +162,11 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
         val errors = ArrayList<String>()
         val result = kinds.associateWith { kind ->
             try {
+                //#if MC >= 11900
                 var state = BlockStateParser.parseForBlock(blocks, kind.toString(), false).blockState()
+                //#else
+                //$$ var state = BlockStateParser(com.mojang.brigadier.StringReader(kind.toString()), false).parse(false).state!!
+                //#endif
                 // Leaves placed without a trunk would decay a minute after being built.
                 if (state.block is LeavesBlock && "persistent" !in kind.properties) state = state.setValue(LeavesBlock.PERSISTENT, true)
                 state

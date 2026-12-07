@@ -13,7 +13,9 @@ import net.minecraft.core.Direction
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.Identifier
+//#if MC >= 11802
 import net.minecraft.tags.TagKey
+//#endif
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.HitResult
@@ -46,7 +48,11 @@ fun findBlocks(client: Minecraft, query: String, radius: Int, limit: Int, visibl
                     val state = section.getBlockState(x, y, z)
                     if (state.isAir || !matches(state)) continue
                     val pos = BlockPos((cx shl 4) + x, bottom + y, (cz shl 4) + z)
+                    //#if MC >= 11802
                     val distance = sqrt(pos.distToCenterSqr(eye.x, eye.y, eye.z))
+                    //#else
+                    //$$ val distance = sqrt(pos.distSqr(eye.x, eye.y, eye.z, true))
+                    //#endif
                     if (distance <= radius) found += Found(pos, state, distance)
                 }
             }
@@ -80,7 +86,11 @@ private fun matcher(query: String): (BlockState) -> Boolean {
     val name = query.removePrefix("#")
     val id = Identifier.tryParse(name) ?: throw ToolException("'$query' is not a valid block id or tag.")
     if (isTag) {
+        //#if MC >= 11802
         val tag = TagKey.create(Registries.BLOCK, id)
+        //#else
+        //$$ val tag = net.minecraft.tags.BlockTags.getAllTags().getTag(id) ?: throw ToolException("There is no block tag '#$id'.")
+        //#endif
         return { it.`is`(tag) }
     }
     val block = BuiltInRegistries.BLOCK.getOptional(id).orElseThrow {

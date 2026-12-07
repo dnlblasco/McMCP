@@ -10,7 +10,9 @@ import net.minecraft.client.DeltaTracker
 //#else
 //#endif
 import net.minecraft.client.Minecraft
+//#if MC >= 11900
 import net.minecraft.client.OptionInstance
+//#endif
 import net.minecraft.client.gui.screens.Overlay
 import net.minecraft.client.gui.screens.Screen
 //#if MC >= 12109
@@ -236,6 +238,7 @@ object Compat {
         //#endif
     }
 
+    //#if MC >= 11900
     fun validate(option: OptionInstance<Any>, value: Any): Optional<Any> {
         // The interface with validateValue is package-private and obfuscated, so it is found by its shape: it is
         // the one that declares a codec, and validateValue is its only method from a value to an Optional.
@@ -257,6 +260,7 @@ object Compat {
         }
         return Optional.of(value)
     }
+    //#endif
 
     fun prepareFrame(renderer: GameRenderer) {}
 

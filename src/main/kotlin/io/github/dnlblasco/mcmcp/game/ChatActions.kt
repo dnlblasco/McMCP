@@ -27,7 +27,9 @@ fun runCommand(client: Minecraft, command: String) {
     connection.sendCommand(command)
     //#elseif MC >= 11901
     //$$ client.player!!.commandSigned(command, null)
-    //#else
+    //#elseif MC >= 11900
     //$$ client.player!!.command(command)
+    //#else
+    //$$ client.player!!.chat("/$command")
     //#endif
 }
