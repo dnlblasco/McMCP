@@ -223,7 +223,8 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
             fun field(name: String) = Names.field(ConnectScreen::class.java, name)
             synchronized(screen) {
                 field("aborted").setBoolean(screen, true)
-                (field("channelFuture").get(screen) as? io.netty.channel.ChannelFuture)?.cancel(true)
+                // Older versions keep no handle on the connection attempt.
+                runCatching { (field("channelFuture").get(screen) as? io.netty.channel.ChannelFuture)?.cancel(true) }
                 (field("connection").get(screen) as? net.minecraft.network.Connection)
                     ?.disconnect(Component.translatable("connect.aborted"))
             }

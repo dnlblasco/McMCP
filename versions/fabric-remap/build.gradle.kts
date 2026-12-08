@@ -53,6 +53,33 @@ dependencies {
 
 // Plain renames between versions, applied to every source file for versions older than the number.
 val renames = listOf(
+    11700 to ("import org.slf4j.LoggerFactory" to "import org.apache.logging.log4j.LogManager"),
+    11700 to ("LoggerFactory.getLogger" to "LogManager.getLogger"),
+    11700 to ("InputConstants.MOUSE_BUTTON_LEFT" to "0"),
+    11700 to ("InputConstants.MOUSE_BUTTON_RIGHT" to "1"),
+    11700 to ("InputConstants.MOUSE_BUTTON_MIDDLE" to "2"),
+    11700 to ("InputConstants.KEY_RETURN" to "257"),
+    11700 to ("InputConstants.KEY_F10" to "299"),
+    11700 to ("level.minBuildHeight" to "0"),
+    11700 to ("client.gameRenderer.setPanoramicMode(enabled)" to "setPanoramicFov(client, enabled)"),
+    11700 to ("override fun updateWidgetNarration(output: net.minecraft.client.gui.narration.NarrationElementOutput) {}" to ""),
+    11700 to (".eyePosition" to ".getEyePosition(1.0f)"),
+    11700 to ("level.getSectionYFromSectionIndex(index)" to "index"),
+    11700 to (".hasBlockEntity()" to ".block.isEntityBlock"),
+    11700 to ("Block.UPDATE_CLIENTS or Block.UPDATE_KNOWN_SHAPE or Block.UPDATE_SUPPRESS_DROPS" to "2 or 16 or 32"),
+    11700 to ("level.isOutsideBuildHeight(y)" to "(y < 0 || y > 255)"),
+    11700 to (" || state.`is`(Blocks.POWDER_SNOW)" to ""),
+    11700 to ("renderer.setRenderBlockOutline(false)" to ""),
+    11700 to ("renderer.setRenderBlockOutline(true)" to ""),
+    11700 to ("element.isActive" to "element.active"),
+    11700 to ("element.narration.string" to "\"\""),
+    11700 to ("menu.carried" to "client.player!!.inventory.carried"),
+    11700 to ("addRenderableWidget(" to "addButton("),
+    11700 to ("net.minecraft.client.gui.components.CycleButton" to "io.github.dnlblasco.mcmcp.compat.CycleButton"),
+    11700 to ("net.minecraft.client.multiplayer.resolver.ServerAddress" to "net.minecraft.client.multiplayer.ServerAddress"),
+    11700 to ("ServerAddress.isValidAddress(address)" to "address.isNotBlank()"),
+    11700 to ("ConnectScreen.startConnecting(title, client, ServerAddress.parseString(address), data)" to "Compat.setScreen(client, ConnectScreen(title, client, data))"),
+    11700 to ("package io.github.dnlblasco.mcmcp.compat\n\nimport" to "package io.github.dnlblasco.mcmcp.compat\n\nimport"),
     11900 to ("Component.literal(" to "net.minecraft.network.chat.TextComponent("),
     11900 to ("Component.translatable(" to "net.minecraft.network.chat.TranslatableComponent("),
     11900 to ("rebuildWidgets()" to "init(minecraft!!, width, height)"),
@@ -144,7 +171,7 @@ fun preprocess(text: String, name: String): String {
 
 val root = rootDir.resolve("../..").normalize()
 val preprocessSources by tasks.registering {
-    val inputDirs = listOf(root.resolve("src/main"), file("src")) + listOfNotNull(file("src-pre119").takeIf { mcNumber < 11900 })
+    val inputDirs = listOf(root.resolve("src/main"), file("src")) + listOfNotNull(file("src-pre119").takeIf { mcNumber < 11900 }, file("src-pre117").takeIf { mcNumber < 11700 })
     val output = layout.buildDirectory.dir("preprocessed")
     val number = mcNumber
     inputDirs.forEach { inputs.dir(it) }
