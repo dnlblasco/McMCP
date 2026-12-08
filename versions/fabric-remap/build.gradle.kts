@@ -80,6 +80,11 @@ val renames = listOf(
     11700 to ("ServerAddress.isValidAddress(address)" to "address.isNotBlank()"),
     11700 to ("ConnectScreen.startConnecting(title, client, ServerAddress.parseString(address), data)" to "Compat.setScreen(client, ConnectScreen(title, client, data))"),
     11700 to ("package io.github.dnlblasco.mcmcp.compat\n\nimport" to "package io.github.dnlblasco.mcmcp.compat\n\nimport"),
+    11602 to ("import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents\n" to ""),
+    11602 to ("import net.fabricmc.fabric.api.client.screen.v1.Screens\n" to ""),
+    11602 to ("ScreenEvents.AFTER_INIT.register { client, screen, _, _ ->\n            action(client, screen) { Screens.getWidgets(screen).add(it) }\n        }" to "io.github.dnlblasco.mcmcp.compat.ScreenHooks.onInit(action)"),
+    11602 to ("ScreenEvents.BEFORE_INIT.register { client, screen, _, _ ->\n            FabricEvents.onScreenKey(screen, mapping) { onPress(client) }\n        }" to "io.github.dnlblasco.mcmcp.compat.ScreenHooks.onKey(mapping, onPress)"),
+    11602 to ("ScreenEvents.AFTER_INIT.register { _, screen, _, _ -> FabricEvents.onScreenDrawn(screen, draw) }" to "io.github.dnlblasco.mcmcp.compat.ScreenHooks.onDrawn(draw)"),
     11900 to ("Component.literal(" to "net.minecraft.network.chat.TextComponent("),
     11900 to ("Component.translatable(" to "net.minecraft.network.chat.TranslatableComponent("),
     11900 to ("rebuildWidgets()" to "init(minecraft!!, width, height)"),
@@ -171,7 +176,7 @@ fun preprocess(text: String, name: String): String {
 
 val root = rootDir.resolve("../..").normalize()
 val preprocessSources by tasks.registering {
-    val inputDirs = listOf(root.resolve("src/main"), file("src")) + listOfNotNull(file("src-pre119").takeIf { mcNumber < 11900 }, file("src-pre117").takeIf { mcNumber < 11700 })
+    val inputDirs = listOf(root.resolve("src/main"), file("src")) + listOfNotNull(file("src-pre119").takeIf { mcNumber < 11900 }, file("src-pre117").takeIf { mcNumber < 11700 }, file("src-pre1162").takeIf { mcNumber < 11602 })
     val output = layout.buildDirectory.dir("preprocessed")
     val number = mcNumber
     inputDirs.forEach { inputs.dir(it) }
@@ -265,7 +270,8 @@ tasks.processResources {
     // Fabric API used to be called just "fabric", a name its newer versions still answer to.
     val fabricApiId = if (mcNumber < 11903) "fabric" else "fabric-api"
     inputs.property("fabricApiId", fabricApiId)
-    val mixins = listOf("MinecraftMixin", "GameRendererMixin") + if (mcNumber < 11903) listOf("ChatComponentMixin", "GuiMixin") else emptyList()
+    val mixins = listOf("MinecraftMixin", "GameRendererMixin") + (if (mcNumber < 11903) listOf("ChatComponentMixin", "GuiMixin") else emptyList()) +
+        (if (mcNumber < 11602) listOf("ScreenMixin", "KeyboardHandlerMixin") else emptyList())
     inputs.property("mixins", mixins)
     inputs.properties(values)
     inputs.property("java", java)
