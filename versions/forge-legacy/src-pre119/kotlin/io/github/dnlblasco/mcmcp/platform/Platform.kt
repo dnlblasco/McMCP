@@ -9,10 +9,18 @@ import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.ChatType
 import net.minecraft.network.chat.Component
+//#if MC >= 11800
 import net.minecraftforge.client.ClientRegistry
+//#else
+//$$ import net.minecraftforge.fmlclient.registry.ClientRegistry
+//#endif
 import net.minecraftforge.client.event.ClientChatReceivedEvent
 import net.minecraftforge.client.event.RenderGameOverlayEvent
+//#if MC >= 11800
 import net.minecraftforge.client.event.ScreenEvent
+//#else
+//$$ import net.minecraftforge.client.event.GuiScreenEvent
+//#endif
 import net.minecraftforge.common.MinecraftForge
 import net.minecraftforge.event.TickEvent
 import net.minecraftforge.eventbus.api.Event
@@ -64,21 +72,38 @@ object Platform {
 
     /** Calls [action] every time a screen has built its widgets, with a way to add one more. */
     fun onScreenInit(action: (client: Minecraft, screen: Screen, addWidget: (AbstractWidget) -> Unit) -> Unit) {
+        //#if MC >= 11800
         listen<ScreenEvent.InitScreenEvent.Post> { event -> action(Minecraft.getInstance(), event.screen) { event.addListener(it) } }
+        //#else
+        //$$ listen<GuiScreenEvent.InitGuiEvent.Post> { event -> action(Minecraft.getInstance(), event.gui) { event.addWidget(it) } }
+        //#endif
     }
 
     /** Calls [onPress] when [mapping] is pressed while a screen is open, and keeps the press from the screen. */
     fun onScreenKey(mapping: KeyMapping, onPress: (Minecraft) -> Unit) {
+        //#if MC >= 11800
         listen<ScreenEvent.KeyboardKeyPressedEvent.Pre> { event ->
             if (mapping.matches(event.keyCode, event.scanCode)) {
                 event.isCanceled = true
                 onPress(Minecraft.getInstance())
             }
         }
+        //#else
+        //$$ listen<GuiScreenEvent.KeyboardKeyPressedEvent.Pre> { event ->
+        //$$     if (mapping.matches(event.keyCode, event.scanCode)) {
+        //$$         event.isCanceled = true
+        //$$         onPress(Minecraft.getInstance())
+        //$$     }
+        //$$ }
+        //#endif
     }
 
     fun onScreenDrawn(draw: (GuiGraphics) -> Unit) {
+        //#if MC >= 11800
         listen<ScreenEvent.DrawScreenEvent.Post> { draw(GuiGraphics(it.poseStack)) }
+        //#else
+        //$$ listen<GuiScreenEvent.DrawScreenEvent.Post> { draw(GuiGraphics(it.matrixStack)) }
+        //#endif
     }
 
     fun onHud(id: String, draw: (GuiGraphics) -> Unit) {

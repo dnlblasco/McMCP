@@ -24,7 +24,8 @@ val forgeVersion = forgeVersions[mc] ?: error("No Forge version for $mc in forge
 val javaVersion = when {
     mcNumber >= 260100 -> 25
     mcNumber >= 12005 -> 21
-    else -> 17
+    mcNumber >= 11800 -> 17
+    else -> 16
 }
 
 version = (findProperty("modVersion") ?: "0.1.0").toString()
@@ -43,7 +44,7 @@ legacyForge {
     runs {
         register("client") {
             client()
-            if (mc == "1.18.1") {
+            if (mc == "1.18.1" || mc == "1.17.1") {
                 // Forge 39 predates the Java 17 updates that closed this.
                 jvmArgument("--add-opens=java.base/java.lang.invoke=cpw.mods.securejarhandler")
             }
@@ -231,7 +232,8 @@ tasks.matching { it.name in setOf("compileKotlin", "compileJava", "processResour
 
 java {
     // Older NeoForge releases cannot run on a newer Java than their own.
-    toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+    // Java 16 is no longer published, so 1.17 is compiled for it and run on 17.
+    toolchain.languageVersion = JavaLanguageVersion.of(maxOf(javaVersion, 17))
 }
 kotlin {
     compilerOptions {
