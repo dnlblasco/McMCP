@@ -11,7 +11,7 @@ package io.github.dnlblasco.mcmcp.mixin;
 //$$         if (!refresh && !io.github.dnlblasco.mcmcp.compat.ChatHooks.message("chat", message)) ci.cancel();
 //$$     }
 //$$ }
-//#elseif MC < 11602
+//#elseif MC >= 11600 && MC < 11602
 //$$ @org.spongepowered.asm.mixin.Mixin(net.minecraft.client.gui.components.ChatComponent.class)
 //$$ public abstract class ChatComponentMixin {
 //$$     @org.spongepowered.asm.mixin.injection.Inject(
