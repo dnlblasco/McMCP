@@ -150,6 +150,18 @@ val renames = listOf(
     11600 to ("font.width(title)" to "font.width(title.coloredString)"),
     11600 to ("font.width(hint)" to "font.width(hint.coloredString)"),
     11600 to ("client.loadLevel(id)" to "client.selectLevel(id, id, null)"),
+    11500 to ("renderer.renderLevel(1f, 0L, com.mojang.blaze3d.vertex.PoseStack())" to "renderer.renderLevel(1f, 0L)"),
+    11500 to ("ClientLevel" to "MultiPlayerLevel"),
+    11500 to ("options.keyShift" to "options.keySneak"),
+    11500 to ("it.isDown = true" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(it), true)"),
+    11500 to ("it.isDown = false" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(it), false)"),
+    11500 to ("mapping.isDown = true" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(mapping), true)"),
+    11500 to ("mapping.isDown = false" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(mapping), false)"),
+    11500 to ("client.options.keyUp.isDown = false" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(client.options.keyUp), false)"),
+    11500 to ("client.options.keyJump.isDown = false" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(client.options.keyJump), false)"),
+    11500 to ("options.keyUp.isDown = !last || distance > 0.7 || ticks % 3 == 0" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(options.keyUp), !last || distance > 0.7 || ticks % 3 == 0)"),
+    11500 to ("options.keyJump.isDown = next.y > player.y + 0.5 && distance < 1.4" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(options.keyJump), next.y > player.y + 0.5 && distance < 1.4)"),
+    11500 to (" || screen is net.minecraft.client.gui.screens.OptionsSubScreen" to " || listOf(\"VideoSettingsScreen\", \"ControlsScreen\", \"LanguageSelectScreen\", \"ChatOptionsScreen\", \"SoundOptionsScreen\", \"AccessibilityOptionsScreen\", \"SkinCustomizationScreen\", \"MouseSettingsScreen\", \"ResourcePackSelectScreen\").any { name.endsWith(\".\$it\") }"),
 ).filter { mcNumber < it.first }.map { it.second }
 
 fun rename(text: String): String = renames.fold(text) { result, (from, to) -> result.replace(from, to) }
@@ -207,7 +219,7 @@ fun preprocess(text: String, name: String): String {
 
 val root = rootDir.resolve("../..").normalize()
 val preprocessSources by tasks.registering {
-    val inputDirs = listOf(root.resolve("src/main"), file("src")) + listOfNotNull(file("src-pre119").takeIf { mcNumber < 11900 }, file("src-pre117").takeIf { mcNumber < 11700 }, file("src-pre1162").takeIf { mcNumber < 11602 }, file("src-pre116").takeIf { mcNumber < 11600 })
+    val inputDirs = listOf(root.resolve("src/main"), file("src")) + listOfNotNull(file("src-pre119").takeIf { mcNumber < 11900 }, file("src-pre117").takeIf { mcNumber < 11700 }, file("src-pre1162").takeIf { mcNumber < 11602 }, file("src-pre116").takeIf { mcNumber < 11600 }, file("src-pre115").takeIf { mcNumber < 11500 })
     val output = layout.buildDirectory.dir("preprocessed")
     val number = mcNumber
     inputDirs.forEach { inputs.dir(it) }
@@ -302,7 +314,8 @@ tasks.processResources {
     val fabricApiId = if (mcNumber < 11903) "fabric" else "fabric-api"
     inputs.property("fabricApiId", fabricApiId)
     val mixins = listOf("MinecraftMixin", "GameRendererMixin") + (if (mcNumber < 11903) listOf("ChatComponentMixin", "GuiMixin") else emptyList()) +
-        (if (mcNumber < 11602) listOf("ScreenMixin", "KeyboardHandlerMixin") else emptyList())
+        (if (mcNumber < 11602) listOf("ScreenMixin", "KeyboardHandlerMixin") else emptyList()) +
+        (if (mcNumber < 11500) listOf("HudMixin") else emptyList())
     inputs.property("mixins", mixins)
     inputs.properties(values)
     inputs.property("java", java)

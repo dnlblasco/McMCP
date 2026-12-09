@@ -4,7 +4,7 @@
 
 **Control your Minecraft client over [MCP](https://modelcontextprotocol.io)**
 
-![Minecraft](https://img.shields.io/badge/Minecraft-1.15_to_26.4-62B47A?style=for-the-badge)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.14.4_to_26.4-62B47A?style=for-the-badge)
 ![Loaders](https://img.shields.io/badge/Loaders-Fabric_%7C_NeoForge_%7C_Forge-DBD0B4?style=for-the-badge)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![Status](https://img.shields.io/badge/Status-WIP-yellow?style=for-the-badge)
@@ -32,7 +32,7 @@
 
 | Loader | Minecraft | Also needs |
 | --- | --- | --- |
-| [Fabric](https://fabricmc.net/use/) | 1.15 to 26.4 | [Fabric API](https://modrinth.com/mod/fabric-api) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) |
+| [Fabric](https://fabricmc.net/use/) | 1.14.4 to 26.4 | [Fabric API](https://modrinth.com/mod/fabric-api) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) |
 | [NeoForge](https://neoforged.net/) | 1.20.1 to 26.4 | Nothing |
 | [Forge](https://files.minecraftforge.net/) | 1.17.1 to 26.4 | Nothing |
 
