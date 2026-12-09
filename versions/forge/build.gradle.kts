@@ -29,7 +29,8 @@ if (usesSrg) {
 val javaVersion = when {
     mcNumber >= 260100 -> 25
     mcNumber >= 12005 -> 21
-    else -> 17
+    mcNumber >= 11700 -> 17
+    else -> 8
 }
 
 version = (findProperty("modVersion") ?: "0.1.0").toString()
@@ -64,6 +65,8 @@ repositories {
 }
 
 dependencies {
+    // Part of the game, but not of what its old Forge artifacts put on the compile classpath.
+    if (mcNumber < 11700) compileOnly("org.lwjgl:lwjgl-glfw:3.2.2")
     val forgeDependency = minecraft.dependency("net.minecraftforge:forge:$forgeVersion")
     implementation(forgeDependency)
     if (usesSrg) {
@@ -81,6 +84,38 @@ dependencies {
 // Plain renames between versions, applied to every source file for versions older than the number.
 val renames = listOf(
     260100 to ("\"alignWithEntity\"" to "\"setup\""),
+    11700 to ("import org.slf4j.LoggerFactory" to "import org.apache.logging.log4j.LogManager"),
+    11700 to ("LoggerFactory.getLogger" to "LogManager.getLogger"),
+    11700 to ("InputConstants.MOUSE_BUTTON_LEFT" to "0"),
+    11700 to ("InputConstants.MOUSE_BUTTON_RIGHT" to "1"),
+    11700 to ("InputConstants.MOUSE_BUTTON_MIDDLE" to "2"),
+    11700 to ("InputConstants.KEY_RETURN" to "257"),
+    11700 to ("InputConstants.KEY_F10" to "299"),
+    11700 to ("level.minBuildHeight" to "0"),
+    11700 to ("client.gameRenderer.setPanoramicMode(enabled)" to "setPanoramicFov(client, enabled)"),
+    11700 to ("override fun updateWidgetNarration(output: net.minecraft.client.gui.narration.NarrationElementOutput) {}" to ""),
+    11700 to (".eyePosition" to ".getEyePosition(1.0f)"),
+    11700 to ("level.getSectionYFromSectionIndex(index)" to "index"),
+    11700 to (".hasBlockEntity()" to ".block.isEntityBlock"),
+    11700 to ("Block.UPDATE_CLIENTS or Block.UPDATE_KNOWN_SHAPE or Block.UPDATE_SUPPRESS_DROPS" to "2 or 16 or 32"),
+    11700 to ("level.isOutsideBuildHeight(y)" to "(y < 0 || y > 255)"),
+    11700 to (" || state.`is`(Blocks.POWDER_SNOW)" to ""),
+    11700 to ("renderer.setRenderBlockOutline(false)" to ""),
+    11700 to ("renderer.setRenderBlockOutline(true)" to ""),
+    11700 to ("element.isActive" to "element.active"),
+    11700 to ("element.narration.string" to "\"\""),
+    11700 to ("menu.carried" to "client.player!!.inventory.carried"),
+    11700 to ("addRenderableWidget(" to "addButton("),
+    11700 to ("net.minecraft.client.gui.components.CycleButton" to "io.github.dnlblasco.mcmcp.compat.CycleButton"),
+    11700 to ("net.minecraft.client.multiplayer.resolver.ServerAddress" to "net.minecraft.client.multiplayer.ServerAddress"),
+    11700 to ("ServerAddress.isValidAddress(address)" to "address.isNotBlank()"),
+    11700 to ("ConnectScreen.startConnecting(title, client, ServerAddress.parseString(address), data)" to "Compat.setScreen(client, ConnectScreen(title, client, data))"),
+    11700 to ("package io.github.dnlblasco.mcmcp.compat\n\nimport" to "package io.github.dnlblasco.mcmcp.compat\n\nimport"),
+    11900 to ("Component.literal(" to "net.minecraft.network.chat.TextComponent("),
+    11900 to ("Component.translatable(" to "net.minecraft.network.chat.TranslatableComponent("),
+    11900 to ("rebuildWidgets()" to "init(minecraft!!, width, height)"),
+    11900 to ("import net.minecraft.network.chat.contents.TranslatableContents\n" to ""),
+    11900 to ("(message.contents as? TranslatableContents)" to "(message as? net.minecraft.network.chat.TranslatableComponent)"),
     11901 to ("import net.minecraft.client.gui.components.MultiLineEditBox\n" to ""),
     11901 to ("MultiLineEditBox" to "EditBox"),
     11903 to ("fun updateWidgetNarration(" to "fun updateNarration("),
@@ -172,6 +207,84 @@ fun preprocess(text: String, name: String): String {
 }
 
 val root = rootDir.resolve("../..").normalize()
+
+// Before 1.17 Forge names classes the MCP way (ClientWorld for ClientLevel), with the same member names as
+// everyone else. Kotlin sources keep the official names through import aliases, generated from the mappings.
+fun mcpClassNames(): Map<String, String> {
+    val cache = gradle.gradleUserHomeDir.resolve("caches/minecraftforge/forgegradle/mavenizer/caches")
+    val official = cache.resolve("minecraft_tasks/$mc/client_mappings.txt")
+    val joined = cache.resolve("mcp/de/oceanlabs/mcp/mcp_config").listFiles().orEmpty()
+        .filter { it.name.startsWith("$mc-") }
+        .firstNotNullOfOrNull { dir -> dir.resolve("client/data/mappings/joined.tsrg").takeIf { it.isFile } }
+        ?: error("No MCP mappings for $mc under $cache")
+    val obfToMcp = joined.readLines().filter { it.isNotEmpty() && !it[0].isWhitespace() }
+        .map { it.split(" ") }.filter { it.size == 2 }.associate { it[0] to it[1].replace('/', '.') }
+    val names = HashMap<String, String>()
+    for (line in official.readLines()) {
+        if (line.startsWith(" ") || line.startsWith("#") || " -> " !in line) continue
+        val name = line.substringBefore(" -> ")
+        val obf = line.substringAfter(" -> ").removeSuffix(":").replace('.', '/')
+        obfToMcp[obf]?.let { names[name] = it }
+    }
+    return names
+}
+
+val classNames: Map<String, String> by lazy { if (mcNumber < 11700) mcpClassNames() else emptyMap() }
+
+fun mapQualified(name: String): String {
+    // Nested classes are written with dots in sources and with dollars in the mappings.
+    val parts = name.split('.')
+    for (end in parts.size downTo 1) {
+        for (split in end downTo 1) {
+            val candidate = parts.take(split).joinToString(".") + parts.subList(split, end).joinToString("") { "\$" + it }
+            val mapped = classNames[candidate] ?: continue
+            return (listOf(mapped.replace('$', '.')) + parts.drop(end)).joinToString(".")
+        }
+    }
+    return name
+}
+
+fun useMcpNames(text: String, kotlin: Boolean): String {
+    if (classNames.isEmpty()) return text
+    val qualified = Regex("""\b(?:net\.minecraft|com\.mojang\.blaze3d)(?:\.\w+)+""")
+    val importLine = Regex("""^import ((?:net\.minecraft|com\.mojang\.blaze3d)(?:\.\w+)+);?$""")
+    val simpleRenames = ArrayList<Pair<String, String>>()
+    val imported = HashMap<String, String>()
+    var result = text.split("\n").joinToString("\n") { line ->
+        val match = importLine.find(line)
+        if (match != null) {
+            val name = match.groupValues[1]
+            imported[name.substringAfterLast('.')] = name
+            val mapped = mapQualified(name)
+            val before = name.substringAfterLast('.')
+            val after = mapped.substringAfterLast('.')
+            when {
+                mapped == name -> line
+                !kotlin -> "import $mapped;".also { if (before != after) simpleRenames += before to after }
+                before == after -> "import $mapped"
+                else -> "import $mapped as $before"
+            }
+        } else if (line.startsWith("package ")) {
+            line
+        } else {
+            qualified.replace(line) { mapQualified(it.value) }
+        }
+    }
+    // Nested classes reached through an import, like ClipContext.Block, can have another name as well.
+    for ((simple, name) in imported) {
+        result = Regex("""(?<![\w.])$simple\.([A-Z]\w*)""").replace(result) {
+            val nested = it.groupValues[1]
+            if ("$name\$$nested" in classNames) mapQualified("$name.$nested") else it.value
+        }
+    }
+    // Method descriptors in mixin targets.
+    result = Regex("""L((?:net/minecraft|com/mojang/blaze3d)/[\w/$]+);""").replace(result) {
+        val mapped = classNames[it.groupValues[1].replace('/', '.')]
+        if (mapped == null) it.value else "L" + mapped.replace('.', '/') + ";"
+    }
+    for ((before, after) in simpleRenames) result = result.replace(Regex("""(?<![\w."])$before\b"""), after)
+    return result
+}
 val compatSources = if (mcNumber >= 260100) {
     root.resolve("src/compat/" + if (mc.startsWith("26.1")) "26.1" else mc)
 } else {
@@ -179,8 +292,15 @@ val compatSources = if (mcNumber >= 260100) {
 }
 val preprocessSources by tasks.registering {
     // Later directories replace files with the same path in earlier ones.
-    val inputDirs = listOf(root.resolve("src/main"), compatSources, file("src"))
-    val own = file("src")
+    val inputDirs = listOfNotNull(
+        root.resolve("src/main"),
+        compatSources,
+        root.resolve("versions/fabric-remap/src-pre119").takeIf { mcNumber < 11900 },
+        root.resolve("versions/fabric-remap/src-pre117").takeIf { mcNumber < 11700 },
+        file("src"),
+        file("src-pre117").takeIf { mcNumber < 11700 },
+    )
+    val own = setOf(file("src"), file("src-pre117"))
     val output = layout.buildDirectory.dir("preprocessed")
     val number = mcNumber
     inputDirs.forEach { inputs.dir(it) }
@@ -192,12 +312,13 @@ val preprocessSources by tasks.registering {
         for (dir in inputDirs) {
             dir.walkTopDown().filter { it.isFile }.forEach { source ->
                 val path = source.relativeTo(dir).invariantSeparatorsPath
-                val fabricOnly = dir != own && ("/mcmcp/platform/" in path || path == "resources/fabric.mod.json")
+                val fabricOnly = dir !in own && ("/mcmcp/platform/" in path || path == "resources/fabric.mod.json")
                 if (!fabricOnly) {
                     val target = out.resolve(path)
                     target.parentFile.mkdirs()
                     if (source.extension in setOf("kt", "java", "json")) {
-                        target.writeText(rename(preprocess(source.readText(), source.name)))
+                        val renamed = rename(preprocess(source.readText(), source.name))
+                        target.writeText(if (source.extension == "json") renamed else useMcpNames(renamed, source.extension == "kt"))
                     } else {
                         source.copyTo(target, overwrite = true)
                     }
@@ -233,12 +354,13 @@ tasks.matching { it.name in setOf("compileKotlin", "compileJava", "processResour
 
 java {
     // Older NeoForge releases cannot run on a newer Java than their own.
-    toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+    // The oldest versions are compiled for Java 8 and run on 17, so no Java 8 has to be installed.
+    toolchain.languageVersion = JavaLanguageVersion.of(maxOf(javaVersion, 17))
 }
 kotlin {
     compilerOptions {
-        jvmTarget = JvmTarget.fromTarget(javaVersion.toString())
-        freeCompilerArgs.add("-Xjdk-release=$javaVersion")
+        jvmTarget = if (javaVersion == 8) JvmTarget.JVM_1_8 else JvmTarget.fromTarget(javaVersion.toString())
+        freeCompilerArgs.add("-Xjdk-release=" + if (javaVersion == 8) "1.8" else javaVersion.toString())
     }
 }
 tasks.withType<JavaCompile>().configureEach {
@@ -263,7 +385,11 @@ tasks.processResources {
 // Forge wants every mod to describe its resource pack.
 val packMeta = layout.buildDirectory.file("pack/pack.mcmeta")
 val writePackMeta by tasks.registering {
-    val format = if (mcNumber >= 12109) """"min_format": 65, "max_format": 9999""" else """"pack_format": 15"""
+    val format = when {
+        mcNumber >= 12109 -> """"min_format": 65, "max_format": 9999"""
+        mcNumber >= 11700 -> """"pack_format": 15"""
+        else -> """"pack_format": 6"""
+    }
     inputs.property("format", format)
     outputs.file(packMeta)
     doLast { packMeta.get().asFile.writeText("""{"pack": {"description": "McMCP", $format}}""") }
@@ -309,14 +435,20 @@ if (usesSrg) {
         inputs.files(srgFile)
         outputs.dir(output)
         doLast {
+            // Before 1.17 the mappings already use the MCP class names, which are also the runtime ones.
+            fun runtimeName(name: String) = classNames[name.replace('/', '.')]?.replace('.', '/') ?: name
             val fieldOwners = setOf(
                 "net/minecraft/client/gui/screens/DisconnectedScreen",
                 "net/minecraft/client/gui/screens/ConnectScreen",
                 "net/minecraft/client/gui/components/AbstractWidget",
-            )
+            ).map(::runtimeName).toSet()
+            val optionsOwner = runtimeName("net/minecraft/client/Options")
             val file = srgFile.get()
             val stream = file.inputStream().let { if (file.name.endsWith(".gz")) GZIPInputStream(it) else it }
             val table = StringBuilder()
+            // Screens and widgets are reported to clients of the mod by their official names.
+            val officialNames = classNames.entries.associate { (official, mcp) -> mcp to official }
+            classNames.forEach { (official, mcp) -> if (official != mcp) table.appendLine("c\t$mcp\t$official") }
             var owner = ""
             var fields = 0
             for (line in stream.bufferedReader().readLines().drop(1)) {
@@ -327,11 +459,11 @@ if (usesSrg) {
                 if (line.startsWith("\t\t")) continue
                 val parts = line.trim().split(" ")
                 when {
-                    parts.size >= 2 && parts[1].startsWith("f_") && owner in fieldOwners -> {
-                        table.appendLine("f\t${owner.replace('/', '.')}\t${parts[0]}\t${parts[1]}")
+                    parts.size >= 2 && (parts[1].startsWith("f_") || parts[1].startsWith("field_")) && owner in fieldOwners -> {
+                        table.appendLine("f\t${owner.replace('/', '.').let { officialNames[it] ?: it }}\t${parts[0]}\t${parts[1]}")
                         fields++
                     }
-                    parts.size >= 3 && parts[2].startsWith("m_") && owner == "net/minecraft/client/Options" ->
+                    parts.size >= 3 && (parts[2].startsWith("m_") || parts[2].startsWith("func_")) && owner == optionsOwner ->
                         table.appendLine("m\t${parts[2]}\t${parts[0]}")
                 }
             }
@@ -359,6 +491,19 @@ if (usesSrg) {
 } else {
     tasks.assemble {
         dependsOn(tasks.shadowJar)
+    }
+}
+
+// Forge 36 finds a mod folder on the classpath but scans it as if it were a jar, so development runs get the jar.
+if (mcNumber < 11700) {
+    tasks.withType<JavaExec>().matching { it.name == "runClient" }.configureEach {
+        val jar = tasks.shadowJar.flatMap { it.archiveFile }
+        dependsOn(tasks.shadowJar)
+        systemProperty("mixin.env.disableRefMap", "true")
+        doFirst {
+            val output = sourceSets.main.get().output.files
+            classpath = classpath.filter { it !in output } + files(jar)
+        }
     }
 }
 
