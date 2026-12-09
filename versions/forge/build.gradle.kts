@@ -64,6 +64,9 @@ repositories {
     maven("https://repo.blueva.net/releases") { content { includeGroup("net.blueva") } }
 }
 
+// Older releases of the launcher call a JDK internal that changed in updates of every Java version.
+if (mcNumber < 11605) configurations.configureEach { resolutionStrategy.force("cpw.mods:modlauncher:8.1.3") }
+
 dependencies {
     // Part of the game, but not of what its old Forge artifacts put on the compile classpath.
     if (mcNumber < 11700) compileOnly("org.lwjgl:lwjgl-glfw:3.2.2")
@@ -500,6 +503,8 @@ if (mcNumber < 11700) {
         val jar = tasks.shadowJar.flatMap { it.archiveFile }
         dependsOn(tasks.shadowJar)
         systemProperty("mixin.env.disableRefMap", "true")
+        // Before 1.16.5 the launcher and its coremods need internals of the JDK that are gone in Java 17.
+        if (mcNumber < 11605) javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(11) }
         doFirst {
             val output = sourceSets.main.get().output.files
             classpath = classpath.filter { it !in output } + files(jar)
