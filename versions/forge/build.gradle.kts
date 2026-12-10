@@ -143,6 +143,37 @@ val renames = listOf(
     11903 to ("Registries.BLOCK" to "Registry.BLOCK_REGISTRY"),
     11903 to ("Button.builder(" to "io.github.dnlblasco.mcmcp.compat.buttonBuilder("),
     11903 to ("client.fps)" to "client.fpsString.substringBefore(' ').toIntOrNull() ?: 0)"),
+    11600 to ("import com.mojang.serialization.Codec\n" to ""),
+    11600 to ("player.blockPosition()" to "net.minecraft.core.BlockPos(player)"),
+    11600 to (" || !section.maybeHas { matches(it) }" to ""),
+    11600 to ("it.`is`(block)" to "it.block == block"),
+    11600 to ("state.`is`(Blocks.CACTUS)" to "state.block == Blocks.CACTUS"),
+    11600 to ("state.`is`(Blocks.MAGMA_BLOCK)" to "state.block == Blocks.MAGMA_BLOCK"),
+    11600 to ("state.`is`(Blocks.SWEET_BERRY_BUSH)" to "state.block == Blocks.SWEET_BERRY_BUSH"),
+    11600 to ("state.`is`(BlockTags.FIRE)" to "state.block == Blocks.FIRE"),
+    11600 to ("state.`is`(BlockTags.CAMPFIRES)" to "state.block == Blocks.CAMPFIRE"),
+    11600 to ("state.`is`(BlockTags.FENCE_GATES)" to "state.block is net.minecraft.world.level.block.FenceGateBlock"),
+    11600 to ("Vec3.atCenterOf(pos)" to "Vec3(pos.x + 0.5, pos.y + 0.5, pos.z + 0.5)"),
+    11600 to ("Vec3.atLowerCornerOf(" to "Vec3("),
+    11600 to ("ClipContext.Block.VISUAL" to "ClipContext.Block.OUTLINE"),
+    11600 to ("player.isOnGround" to "player.onGround"),
+    11600 to ("FLAGS, 512)" to "FLAGS)"),
+    11600 to ("import net.minecraft.resources.ResourceKey\n" to ""),
+    11600 to ("import net.minecraft.world.level.storage.LevelResource\n" to ""),
+    11600 to ("ResourceKey<Level>" to "net.minecraft.world.level.dimension.DimensionType"),
+    11600 to ("player.level.dimension().location()" to "net.minecraft.world.level.dimension.DimensionType.getName(player.level.dimension.type)"),
+    11600 to ("where.dimension.location()" to "net.minecraft.world.level.dimension.DimensionType.getName(where.dimension)"),
+    11600 to ("level.dimension()" to "level.dimension.type"),
+    11600 to ("it.dimension()" to "it.dimension.type"),
+    11600 to ("where.server?.getWorldPath(LevelResource.ROOT)?.toAbsolutePath()?.normalize()?.toString()" to "where.server?.levelIdName"),
+    11600 to ("element.message.string" to "element.message"),
+    11600 to ("element.height / 2.0" to "Names.field(AbstractWidget::class.java, \"height\").getInt(element) / 2.0"),
+    11600 to ("add(element.height)" to "add(Names.field(AbstractWidget::class.java, \"height\").getInt(element))"),
+    11600 to ("net.minecraft.network.chat.TextComponent(\"Port\")" to "\"Port\""),
+    11600 to ("font.width(component)" to "font.width(component.string)"),
+    11600 to ("font.width(title)" to "font.width(title.coloredString)"),
+    11600 to ("font.width(hint)" to "font.width(hint.coloredString)"),
+    11600 to ("client.loadLevel(id)" to "client.selectLevel(id, id, null)"),
 ).filter { mcNumber < it.first }.map { it.second }
 
 // Forge only ships MixinExtras since 1.21.10. Before that the same hooks are plain redirects.
@@ -300,10 +331,12 @@ val preprocessSources by tasks.registering {
         compatSources,
         root.resolve("versions/fabric-remap/src-pre119").takeIf { mcNumber < 11900 },
         root.resolve("versions/fabric-remap/src-pre117").takeIf { mcNumber < 11700 },
+        root.resolve("versions/fabric-remap/src-pre116").takeIf { mcNumber < 11600 },
         file("src"),
         file("src-pre117").takeIf { mcNumber < 11700 },
+        file("src-pre116").takeIf { mcNumber < 11600 },
     )
-    val own = setOf(file("src"), file("src-pre117"))
+    val own = setOf(file("src"), file("src-pre117"), file("src-pre116"))
     val output = layout.buildDirectory.dir("preprocessed")
     val number = mcNumber
     inputDirs.forEach { inputs.dir(it) }
@@ -315,7 +348,7 @@ val preprocessSources by tasks.registering {
         for (dir in inputDirs) {
             dir.walkTopDown().filter { it.isFile }.forEach { source ->
                 val path = source.relativeTo(dir).invariantSeparatorsPath
-                val fabricOnly = dir !in own && ("/mcmcp/platform/" in path || path == "resources/fabric.mod.json")
+                val fabricOnly = dir !in own && ("/mcmcp/platform/" in path || path.endsWith("/ScreenMixin.java") || path == "resources/fabric.mod.json")
                 if (!fabricOnly) {
                     val target = out.resolve(path)
                     target.parentFile.mkdirs()
@@ -391,7 +424,8 @@ val writePackMeta by tasks.registering {
     val format = when {
         mcNumber >= 12109 -> """"min_format": 65, "max_format": 9999"""
         mcNumber >= 11700 -> """"pack_format": 15"""
-        else -> """"pack_format": 6"""
+        mcNumber >= 11600 -> """"pack_format": 6"""
+        else -> """"pack_format": 5"""
     }
     inputs.property("format", format)
     outputs.file(packMeta)
