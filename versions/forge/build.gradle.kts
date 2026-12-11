@@ -174,6 +174,18 @@ val renames = listOf(
     11600 to ("font.width(title)" to "font.width(title.coloredString)"),
     11600 to ("font.width(hint)" to "font.width(hint.coloredString)"),
     11600 to ("client.loadLevel(id)" to "client.selectLevel(id, id, null)"),
+    11500 to ("renderer.renderLevel(1f, 0L, com.mojang.blaze3d.vertex.PoseStack())" to "renderer.renderLevel(1f, 0L)"),
+    11500 to ("ClientLevel" to "MultiPlayerLevel"),
+    11500 to ("options.keyShift" to "options.keySneak"),
+    11500 to ("it.isDown = true" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(it), true)"),
+    11500 to ("it.isDown = false" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(it), false)"),
+    11500 to ("mapping.isDown = true" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(mapping), true)"),
+    11500 to ("mapping.isDown = false" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(mapping), false)"),
+    11500 to ("client.options.keyUp.isDown = false" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(client.options.keyUp), false)"),
+    11500 to ("client.options.keyJump.isDown = false" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(client.options.keyJump), false)"),
+    11500 to ("options.keyUp.isDown = !last || distance > 0.7 || ticks % 3 == 0" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(options.keyUp), !last || distance > 0.7 || ticks % 3 == 0)"),
+    11500 to ("options.keyJump.isDown = next.y > player.y + 0.5 && distance < 1.4" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(options.keyJump), next.y > player.y + 0.5 && distance < 1.4)"),
+    11500 to (" || screen is net.minecraft.client.gui.screens.OptionsSubScreen" to " || listOf(\"VideoSettingsScreen\", \"ControlsScreen\", \"LanguageSelectScreen\", \"ChatOptionsScreen\", \"SoundOptionsScreen\", \"AccessibilityOptionsScreen\", \"SkinCustomizationScreen\", \"MouseSettingsScreen\", \"ResourcePackSelectScreen\").any { name.endsWith(\".\$it\") }"),
 ).filter { mcNumber < it.first }.map { it.second }
 
 // Forge only ships MixinExtras since 1.21.10. Before that the same hooks are plain redirects.
@@ -332,12 +344,14 @@ val preprocessSources by tasks.registering {
         root.resolve("versions/fabric-remap/src-pre119").takeIf { mcNumber < 11900 },
         root.resolve("versions/fabric-remap/src-pre117").takeIf { mcNumber < 11700 },
         root.resolve("versions/fabric-remap/src-pre116").takeIf { mcNumber < 11600 },
+        root.resolve("versions/fabric-remap/src-pre115").takeIf { mcNumber < 11500 },
         file("src"),
         file("src-pre117").takeIf { mcNumber < 11700 },
         file("src-pre116").takeIf { mcNumber < 11600 },
+        file("src-pre115").takeIf { mcNumber < 11500 },
         file("src-nomixin").takeIf { mcNumber < 11502 },
     )
-    val own = setOf(file("src"), file("src-pre117"), file("src-pre116"), file("src-nomixin"))
+    val own = setOf(file("src"), file("src-pre117"), file("src-pre116"), file("src-pre115"), file("src-nomixin"))
     val output = layout.buildDirectory.dir("preprocessed")
     val number = mcNumber
     inputDirs.forEach { inputs.dir(it) }
@@ -426,7 +440,8 @@ val writePackMeta by tasks.registering {
         mcNumber >= 12109 -> """"min_format": 65, "max_format": 9999"""
         mcNumber >= 11700 -> """"pack_format": 15"""
         mcNumber >= 11600 -> """"pack_format": 6"""
-        else -> """"pack_format": 5"""
+        mcNumber >= 11500 -> """"pack_format": 5"""
+        else -> """"pack_format": 4"""
     }
     inputs.property("format", format)
     outputs.file(packMeta)
@@ -541,7 +556,8 @@ if (mcNumber < 11700) {
         dependsOn(tasks.shadowJar)
         systemProperty("mixin.env.disableRefMap", "true")
         // Before 1.16.5 the launcher and its coremods need internals of the JDK that are gone in Java 17.
-        if (mcNumber < 11605) javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(11) }
+        // Forge 28 cannot read the classes of Java 11 either.
+        if (mcNumber < 11605) javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(if (mcNumber < 11500) 10 else 11) }
         doFirst {
             val output = sourceSets.main.get().output.files
             classpath = classpath.filter { it !in output } + files(jar)
