@@ -536,9 +536,12 @@ if (usesSrg) {
         dependsOn(tasks.compileJava)
         from(layout.buildDirectory.file("tmp/compileJava/compileJava-refmap.json")) { rename { "mcmcp.refmap.json" } }
         archiveClassifier = "dev"
+        // Only the renamed jar works outside of development, so this one stays out of libs.
+        destinationDirectory = layout.buildDirectory.dir("devlibs")
     }
     val renamed = renamer.classes("renameShadowJar", tasks.shadowJar) {
         archiveClassifier = ""
+        output = layout.buildDirectory.file("libs/${base.archivesName.get()}-$version.jar")
     }
     tasks.assemble {
         dependsOn(renamed)
