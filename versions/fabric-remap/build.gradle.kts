@@ -34,7 +34,7 @@ val javaVersion = when {
 
 version = (findProperty("modVersion") ?: "0.1.0").toString()
 group = "io.github.dnlblasco"
-base.archivesName = "mcmcp-fabric-$mc"
+base.archivesName = "mcmcp-fabric-" + if (mc == "1.14.4") "1.14-1.14.4" else mc
 layout.buildDirectory = file("build/$mc")
 
 repositories {
@@ -162,6 +162,8 @@ val renames = listOf(
     11500 to ("options.keyUp.isDown = !last || distance > 0.7 || ticks % 3 == 0" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(options.keyUp), !last || distance > 0.7 || ticks % 3 == 0)"),
     11500 to ("options.keyJump.isDown = next.y > player.y + 0.5 && distance < 1.4" to "net.minecraft.client.KeyMapping.set(io.github.dnlblasco.mcmcp.platform.Platform.boundKey(options.keyJump), next.y > player.y + 0.5 && distance < 1.4)"),
     11500 to (" || screen is net.minecraft.client.gui.screens.OptionsSubScreen" to " || listOf(\"VideoSettingsScreen\", \"ControlsScreen\", \"LanguageSelectScreen\", \"ChatOptionsScreen\", \"SoundOptionsScreen\", \"AccessibilityOptionsScreen\", \"SkinCustomizationScreen\", \"MouseSettingsScreen\", \"ResourcePackSelectScreen\").any { name.endsWith(\".\$it\") }"),
+    // The last 1.14 release added a parameter here, and one jar serves all of them.
+    11500 to ("client.pauseGame(false)" to "client.setScreen(net.minecraft.client.gui.screens.PauseScreen::class.java.constructors.first().let { (if (it.parameterTypes.isEmpty()) it.newInstance() else it.newInstance(true)) as net.minecraft.client.gui.screens.Screen })"),
 ).filter { mcNumber < it.first }.map { it.second }
 
 fun rename(text: String): String = renames.fold(text) { result, (from, to) -> result.replace(from, to) }
@@ -308,14 +310,16 @@ val generateNames by tasks.registering {
 
 tasks.processResources {
     from(generateNames)
-    val values = mapOf("version" to project.version.toString(), "minecraft" to mc)
+    // The 1.14.4 jar needs nothing that changed during 1.14, nor Fabric API.
+    val values = mapOf("version" to project.version.toString(), "minecraft" to if (mc == "1.14.4") ">=1.14 <=1.14.4" else mc)
+    val withoutFabricApi = mcNumber < 11500
     val java = javaVersion
     // Fabric API used to be called just "fabric", a name its newer versions still answer to.
     val fabricApiId = if (mcNumber < 11903) "fabric" else "fabric-api"
     inputs.property("fabricApiId", fabricApiId)
     val mixins = listOf("MinecraftMixin", "GameRendererMixin") + (if (mcNumber < 11903) listOf("ChatComponentMixin", "GuiMixin") else emptyList()) +
         (if (mcNumber < 11602) listOf("ScreenMixin", "KeyboardHandlerMixin") else emptyList()) +
-        (if (mcNumber < 11500) listOf("HudMixin") else emptyList())
+        (if (mcNumber < 11500) listOf("HudMixin", "ClientTickMixin", "KeyMappingAccessor", "OptionsAccessor") else emptyList())
     inputs.property("mixins", mixins)
     inputs.properties(values)
     inputs.property("java", java)
@@ -323,7 +327,7 @@ tasks.processResources {
         filter { line: String ->
             line.replace("\"java\": \">=25\"", "\"java\": \">=$java\"")
                 .replace("\"fabricloader\": \">=0.20.1\"", "\"fabricloader\": \">=0.16.0\"")
-                .replace("\"fabric-api\":", "\"$fabricApiId\":")
+                .let { if (withoutFabricApi && "\"fabric-api\":" in it) "" else it.replace("\"fabric-api\":", "\"$fabricApiId\":") }
         }
         expand(values)
     }
