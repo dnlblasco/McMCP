@@ -65,7 +65,7 @@ repositories {
 }
 
 // Older releases of the launcher call a JDK internal that changed in updates of every Java version.
-if (mcNumber < 11605) configurations.configureEach { resolutionStrategy.force("cpw.mods:modlauncher:8.1.3") }
+if (mcNumber in 11502..11604) configurations.configureEach { resolutionStrategy.force("cpw.mods:modlauncher:8.1.3") }
 
 dependencies {
     // Part of the game, but not of what its old Forge artifacts put on the compile classpath.
@@ -335,8 +335,9 @@ val preprocessSources by tasks.registering {
         file("src"),
         file("src-pre117").takeIf { mcNumber < 11700 },
         file("src-pre116").takeIf { mcNumber < 11600 },
+        file("src-nomixin").takeIf { mcNumber < 11502 },
     )
-    val own = setOf(file("src"), file("src-pre117"), file("src-pre116"))
+    val own = setOf(file("src"), file("src-pre117"), file("src-pre116"), file("src-nomixin"))
     val output = layout.buildDirectory.dir("preprocessed")
     val number = mcNumber
     inputDirs.forEach { inputs.dir(it) }
@@ -348,7 +349,7 @@ val preprocessSources by tasks.registering {
         for (dir in inputDirs) {
             dir.walkTopDown().filter { it.isFile }.forEach { source ->
                 val path = source.relativeTo(dir).invariantSeparatorsPath
-                val fabricOnly = dir !in own && ("/mcmcp/platform/" in path || path.endsWith("/ScreenMixin.java") || path == "resources/fabric.mod.json")
+                val fabricOnly = dir !in own && ("/mcmcp/platform/" in path || path.endsWith("/ScreenMixin.java") || (mcNumber < 11502 && "/mcmcp/mixin/" in path) || path == "resources/fabric.mod.json")
                 if (!fabricOnly) {
                     val target = out.resolve(path)
                     target.parentFile.mkdirs()
@@ -478,6 +479,8 @@ if (usesSrg) {
                 "net/minecraft/client/gui/screens/DisconnectedScreen",
                 "net/minecraft/client/gui/screens/ConnectScreen",
                 "net/minecraft/client/gui/components/AbstractWidget",
+            ).plus(
+                if (mcNumber < 11502) listOf("net/minecraft/client/Camera", "net/minecraft/client/MouseHandler") else emptyList()
             ).map(::runtimeName).toSet()
             val optionsOwner = runtimeName("net/minecraft/client/Options")
             val file = srgFile.get()

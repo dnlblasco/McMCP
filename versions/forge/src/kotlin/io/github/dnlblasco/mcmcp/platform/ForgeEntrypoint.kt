@@ -12,6 +12,9 @@ class ForgeEntrypoint {
             //#if MC < 12106
             //$$ Platform.modBus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().modEventBus
             //#endif
+            //#if MC < 11502
+            //$$ NoMixinHooks.install()
+            //#endif
             McMcpClient.initialize()
         }
     }
