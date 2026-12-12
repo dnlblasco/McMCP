@@ -117,9 +117,11 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
         }
         return try {
 //#if MC >= 11100
-            server.callFromMainThread(Callable { block(server.getWorld(where.dimension)) }).get(60, TimeUnit.SECONDS)
+            @Suppress("UNCHECKED_CAST")
+            server.callFromMainThread(Callable { block(server.getWorld(where.dimension)) }).get(60, TimeUnit.SECONDS) as T
 //#else
-//$$             server.callFromMainThread(Callable { block(server.worldServerForDimension(where.dimension)) }).get(60, TimeUnit.SECONDS)
+//$$             @Suppress("UNCHECKED_CAST")
+            server.callFromMainThread(Callable { block(server.worldServerForDimension(where.dimension)) }).get(60, TimeUnit.SECONDS) as T
 //#endif
         } catch (e: ExecutionException) {
             throw e.cause ?: e
@@ -128,10 +130,16 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
 
     private fun spec(state: IBlockState): BlockSpec = specs.getOrPut(state) {
         val properties = LinkedHashMap<String, String>()
+//#if MC >= 10808
         for ((property, value) in state.properties) properties[property.name] = nameOf(property, value)
+//#else
+//$$         @Suppress("UNCHECKED_CAST")
+//$$         for ((property, value) in state.properties as Map<IProperty, Comparable<*>>) properties[property.name] = nameOf(property, value)
+//#endif
         BlockSpec(Block.REGISTRY.getNameForObject(state.block).toString(), properties)
     }
 
+//#if MC >= 10808
     @Suppress("UNCHECKED_CAST")
     private fun nameOf(property: IProperty<*>, value: Comparable<*>): String = (property as IProperty<Comparable<Any>>).getName(value as Comparable<Any>)
 
@@ -139,18 +147,29 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
     private fun with(state: IBlockState, property: IProperty<*>, value: Any): IBlockState =
         state.withProperty(property as IProperty<Comparable<Any>>, value as Comparable<Any>)
 
+    @Suppress("UNCHECKED_CAST")
+    private fun valuesOf(property: IProperty<*>) = property.allowedValues as Collection<Comparable<*>>
+//#else
+//$$     private fun nameOf(property: IProperty, value: Comparable<*>): String = property.getName(value)
+//$$ 
+//$$     private fun with(state: IBlockState, property: IProperty, value: Any): IBlockState = state.withProperty(property, value as Comparable<*>)
+//$$ 
+//$$     @Suppress("UNCHECKED_CAST")
+//$$     private fun valuesOf(property: IProperty) = property.allowedValues as Collection<Comparable<*>>
+//#endif
+
     private fun resolveOne(kind: BlockSpec): IBlockState {
         val id = ResourceLocation(kind.id)
         if (!Block.REGISTRY.containsKey(id)) {
             throw ToolException("$kind: there is no such block. This version of Minecraft uses the ids from before 1.13, such as stonebrick, planks[variant=spruce] or wool[color=red].")
         }
-        val block = Block.REGISTRY.getObject(id)
+        val block = Block.REGISTRY.getObject(id) as Block
         var state = block.defaultState
         for ((name, text) in kind.properties) {
             val property = state.propertyKeys.find { it.name == name }
                 ?: throw ToolException("$kind: ${kind.id} has no property '$name'. It has: ${state.propertyKeys.joinToString { it.name }.ifEmpty { "none" }}")
-            val value = property.allowedValues.find { nameOf(property, it) == text }
-                ?: throw ToolException("$kind: '$name' cannot be '$text'. It can be: ${property.allowedValues.joinToString { nameOf(property, it) }}")
+            val value = valuesOf(property).find { nameOf(property, it) == text }
+                ?: throw ToolException("$kind: '$name' cannot be '$text'. It can be: ${valuesOf(property).joinToString { nameOf(property, it) }}")
             state = with(state, property, value)
         }
         // Leaves placed without a trunk would decay a minute after being built.

@@ -91,7 +91,7 @@ object McMcpClient {
         try {
             val path = Platform.configDir().resolve("$MOD_ID.toml")
             use(ServerConfig.loadOrCreate(path))
-            val bridge = ClientBridge({ client.addScheduledTask(it) })
+            val bridge = ClientBridge({ Platform.execute(it) })
             val input = InputController(client, bridge, scheduler)
             val capture = ScreenCapture(client, bridge)
             lateinit var handler: McpHandler

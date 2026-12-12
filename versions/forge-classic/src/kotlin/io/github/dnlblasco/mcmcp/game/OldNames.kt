@@ -17,7 +17,6 @@ internal typealias GameMode = net.minecraft.world.GameType
 //$$ internal typealias GameMode = net.minecraft.world.WorldSettings.GameType
 //$$ internal val net.minecraft.client.Minecraft.player get() = thePlayer
 //$$ internal val net.minecraft.client.Minecraft.world get() = theWorld
-//$$ internal val net.minecraft.block.state.IBlockState.propertyKeys get() = propertyNames
 //#endif
 
 //#if MC < 10900
@@ -33,4 +32,17 @@ internal typealias GameMode = net.minecraft.world.GameType
 //$$     block.getCollisionBoundingBox(world, pos, this)
 //$$ internal fun net.minecraft.world.chunk.IChunkProvider.getLoadedChunk(x: Int, z: Int): net.minecraft.world.chunk.Chunk? =
 //$$     provideChunk(x, z)?.takeUnless { it is net.minecraft.world.chunk.EmptyChunk }
+//#endif
+
+// The first release of 1.8 has no generics in much of its API.
+//#if MC < 10808
+//$$ internal val net.minecraft.entity.Entity.name: String get() = commandSenderName
+//$$ @Suppress("UNCHECKED_CAST")
+//$$ internal val net.minecraft.block.state.IBlockState.propertyKeys: Collection<net.minecraft.block.properties.IProperty>
+//$$     get() = propertyNames as Collection<net.minecraft.block.properties.IProperty>
+//#endif
+
+//#if MC >= 11000
+//#elseif MC >= 10808
+//$$ internal val net.minecraft.block.state.IBlockState.propertyKeys get() = propertyNames
 //#endif

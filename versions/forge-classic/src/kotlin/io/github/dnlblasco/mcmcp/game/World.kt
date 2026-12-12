@@ -83,7 +83,8 @@ fun readPlayer(client: Minecraft): JsonObject {
         addProperty("food", player.foodStats.foodLevel)
         addProperty("saturation", player.foodStats.saturationLevel.rounded())
         add("effects", JsonArray().apply {
-            player.activePotionEffects.forEach { effect ->
+            @Suppress("UNCHECKED_CAST")
+            (player.activePotionEffects as Collection<net.minecraft.potion.PotionEffect>).forEach { effect ->
                 add(JsonObject().apply {
 //#if MC >= 10900
                     addProperty("id", Potion.REGISTRY.getNameForObject(effect.potion).toString())
@@ -178,7 +179,8 @@ fun readSurroundings(client: Minecraft, radius: Int): JsonObject {
                 else -> addProperty("kind", "none")
             }
         })
-        val nearby = world.loadedEntityList
+        @Suppress("UNCHECKED_CAST")
+        val nearby = (world.loadedEntityList as List<Entity>)
 //#if MC >= 11200
             .filter { it !== player && player.getDistance(it) <= radius }
             .sortedBy { player.getDistance(it) }

@@ -51,10 +51,14 @@ internal object Compat {
     fun eyes(client: Minecraft): Vec3d = client.player!!.getPositionEyes(1f)
 
     fun execute(client: Minecraft, action: () -> Unit) {
-        client.addScheduledTask(Runnable(action))
+        Platform.execute(Runnable(action))
     }
 
+//#if MC >= 10900
     fun id(stack: ItemStack): String = stack.item.registryName.toString()
+//#else
+//$$     fun id(stack: ItemStack): String = net.minecraft.item.Item.itemRegistry.getNameForObject(stack.item).toString()
+//#endif
 
     /** What is in the main framebuffer right now. Must be called on the client thread. */
     fun readFrame(client: Minecraft): Frame {

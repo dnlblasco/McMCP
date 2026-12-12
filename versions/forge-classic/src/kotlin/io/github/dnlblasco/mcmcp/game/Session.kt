@@ -49,7 +49,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
     }
 
     override fun worlds(): JsonObject {
-        val summaries = bridge.call { client.saveLoader.saveList }
+        val summaries = bridge.call { saves() }
         return JsonObject().apply {
             add("worlds", JsonArray().apply {
                 summaries.sortedByDescending { it.lastTimePlayed }.forEach { world ->
@@ -65,6 +65,13 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
         }
     }
 
+//#if MC >= 10808
+    private fun saves() = client.saveLoader.saveList
+//#else
+//$$     @Suppress("UNCHECKED_CAST")
+//$$     private fun saves() = client.saveLoader.saveList as List<net.minecraft.world.storage.SaveFormatComparator>
+//#endif
+
     @Synchronized
     override fun openWorld(id: String, timeout: Duration): JsonObject {
         val known = worlds().getAsJsonArray("worlds").map { it.asJsonObject["id"].asString }
@@ -75,7 +82,7 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
         }
         // Not awaited: opening a world can keep the client thread busy for longer than the bridge timeout.
         Compat.execute(client) {
-            val summary = client.saveLoader.saveList.find { it.fileName == id }
+            val summary = saves().find { it.fileName == id }
             client.launchIntegratedServer(id, summary?.displayName ?: id, null)
         }
         awaitWorld(timeout, initial) { screen ->
@@ -90,7 +97,11 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
         if (address.isBlank()) throw ToolException("'$address' is not a valid server address. Use host or host:port.")
         val initial = bridge.call {
             requireNoWorld()
+//#if MC >= 10808
             val data = ServerData(address, address, false)
+//#else
+//$$             val data = ServerData(address, address)
+//#endif
             val saved = ServerList(client).apply { loadServerList() }
             (0 until saved.countServers()).map(saved::getServerData).find { it.serverIP == address }?.let { data.copyFrom(it) }
             data.resourceMode = if (acceptResourcePacks) ServerData.ServerResourceMode.ENABLED else ServerData.ServerResourceMode.DISABLED
@@ -126,7 +137,9 @@ class Session(private val client: Minecraft, private val bridge: ClientBridge) :
     }
 
     private fun leaveWorld() {
-        client.world?.sendQuittingDisconnectingPacket()
+        // Not in singleplayer: loadWorld waits for the integrated server to remove the player, and it waits forever
+        // if the server has already seen them log out and stopped.
+        if (!client.isIntegratedServerRunning) client.world?.sendQuittingDisconnectingPacket()
         client.loadWorld(null)
         Compat.setScreen(client, GuiMainMenu())
     }

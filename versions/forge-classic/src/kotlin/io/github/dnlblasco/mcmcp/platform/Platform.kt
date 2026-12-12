@@ -26,6 +26,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /** Everything the mod needs from the mod loader. Each loader has its own implementation of this object. */
 object Platform {
+    private val tasks = java.util.concurrent.ConcurrentLinkedQueue<Runnable>()
     private val started = CopyOnWriteArrayList<(Minecraft) -> Unit>()
     private val tickStart = CopyOnWriteArrayList<(Minecraft) -> Unit>()
     private val tickEnd = CopyOnWriteArrayList<(Minecraft) -> Unit>()
@@ -37,7 +38,14 @@ object Platform {
     private val filters = CopyOnWriteArrayList<(ITextComponent) -> Boolean>()
 
     init {
+//#if MC >= 10808
         MinecraftForge.EVENT_BUS.register(Listener())
+//#else
+//$$         // Tick events are still posted on FML's own bus here.
+//$$         val listener = Listener()
+//$$         MinecraftForge.EVENT_BUS.register(listener)
+//$$         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(listener)
+//#endif
     }
 
 //#if MC >= 11200
@@ -45,6 +53,14 @@ object Platform {
 //#else
 //$$     fun configDir(): Path = File(Minecraft.getMinecraft().mcDataDir, "config").toPath()
 //#endif
+
+    /**
+     * Runs [task] on the client thread, at the start of the next tick. The game's own task queue is not used because
+     * it stays locked while its tasks run, and opening or leaving a world waits for threads that add to it.
+     */
+    fun execute(task: Runnable) {
+        tasks.add(task)
+    }
 
     fun modVersion(): String = Loader.instance().indexedModList["mcmcp"]?.version ?: "unknown"
 
@@ -106,6 +122,8 @@ object Platform {
                     running = true
                     started.forEach { it(client) }
                 }
+                // Only what is already waiting: a task may add another one for the next tick.
+                repeat(tasks.size) { tasks.poll()?.run() }
                 tickStart.forEach { it(client) }
             } else {
                 tickEnd.forEach { it(client) }

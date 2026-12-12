@@ -98,8 +98,8 @@ class ScreenController(
         val screen = requireScreen() as? GuiContainer
             ?: throw ToolException("The open screen has no item slots. Open an inventory or a container first.")
         val menu = screen.inventorySlots
-        if (slot != OUTSIDE && slot !in menu.inventorySlots.indices) {
-            throw ToolException("Slot $slot does not exist. This screen has slots 0 to ${menu.inventorySlots.lastIndex}.")
+        if (slot != OUTSIDE && slot !in 0 until menu.inventorySlots.size) {
+            throw ToolException("Slot $slot does not exist. This screen has slots 0 to ${menu.inventorySlots.size - 1}.")
         }
         val player = client.player ?: throw ToolException("No world is loaded.")
 //#if MC >= 10900
@@ -183,7 +183,11 @@ class ScreenController(
         }
         addProperty("width", screen.width)
         addProperty("height", screen.height)
+//#if MC >= 10808
         addProperty("gui_scale", ScaledResolution(client).scaleFactor)
+//#else
+//$$         addProperty("gui_scale", ScaledResolution(client, client.displayWidth, client.displayHeight).scaleFactor)
+//#endif
         add("widgets", JsonArray().apply {
             elements(screen).forEach { element ->
                 add(JsonObject().apply {
@@ -223,7 +227,8 @@ class ScreenController(
         if (!carried.isEmpty) add("carried", describeStack(carried))
         val empty = JsonObject()
         add("slots", JsonArray().apply {
-            screen.inventorySlots.inventorySlots.forEachIndexed { index, slot ->
+            @Suppress("UNCHECKED_CAST")
+            (screen.inventorySlots.inventorySlots as List<net.minecraft.inventory.Slot>).forEachIndexed { index, slot ->
                 val owner = if (slot.inventory is InventoryPlayer) "player" else "container"
                 if (!slot.hasStack) {
                     (empty.getAsJsonArray(owner) ?: JsonArray().also { empty.add(owner, it) }).add(index)
