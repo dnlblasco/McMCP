@@ -62,7 +62,11 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
 
     override fun key(): String {
         val where = where()
+//#if MC >= 11200
         val place = where.server?.let { File(client.gameDir, "saves/${it.folderName}").absolutePath } ?: where.address ?: "unknown"
+//#else
+//$$         val place = where.server?.let { File(client.mcDataDir, "saves/${it.folderName}").absolutePath } ?: where.address ?: "unknown"
+//#endif
         return "$place|${where.dimension}"
     }
 

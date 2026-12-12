@@ -45,7 +45,13 @@ repositories {
 val shaded: Configuration by configurations.creating
 configurations.implementation { extendsFrom(shaded) }
 
+// The shared code is written for a newer Gson than the one most of these versions ship with.
+configurations.configureEach {
+    resolutionStrategy.force("com.google.code.gson:gson:2.8.9")
+}
+
 dependencies {
+    shaded("com.google.code.gson:gson:2.8.9")
     shaded("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
     shaded("net.blueva:luak-core-jvm:26.14") { exclude(group = "com.google.code.gson") }
 }
@@ -68,6 +74,69 @@ unimined.minecraft {
 
 val root = rootDir.resolve("../..").normalize()
 
+val mcNumber = mc.split(".").map(String::toInt).let { 10000 + it[1] * 100 + it.getOrElse(2) { 0 } }
+
+// Lines between //#if MC >= N, //#else and //#endif are kept or dropped by version. Code for a branch that is not the
+// default one is commented out with //$$.
+fun preprocess(text: String, name: String): String {
+    class Frame(var taken: Boolean, var active: Boolean)
+
+    fun evaluate(condition: String): Boolean {
+        val match = Regex("""^\s*MC\s*(>=|<)\s*(\d+)\s*$""").find(condition) ?: error("$name: cannot read condition '$condition'")
+        val value = match.groupValues[2].toInt()
+        return if (match.groupValues[1] == ">=") mcNumber >= value else mcNumber < value
+    }
+
+    val stack = ArrayDeque<Frame>()
+    return text.replace("\r\n", "\n").split("\n").joinToString("\n") { line ->
+        val trimmed = line.trimStart()
+        val active = stack.all { it.active }
+        when {
+            trimmed.startsWith("//#if ") -> {
+                val result = evaluate(trimmed.removePrefix("//#if "))
+                stack.addLast(Frame(result, result))
+                ""
+            }
+            trimmed.startsWith("//#elseif ") -> {
+                val frame = stack.last()
+                frame.active = !frame.taken && evaluate(trimmed.removePrefix("//#elseif "))
+                frame.taken = frame.taken || frame.active
+                ""
+            }
+            trimmed.startsWith("//#else") -> {
+                val frame = stack.last()
+                frame.active = !frame.taken
+                frame.taken = true
+                ""
+            }
+            trimmed.startsWith("//#endif") -> {
+                stack.removeLast()
+                ""
+            }
+            !active -> ""
+            trimmed.startsWith("//$$") -> line.replaceFirst(Regex("""//\$\$ ?"""), "")
+            else -> line
+        }
+    }
+}
+
+val preprocessSources by tasks.registering {
+    val input = file("src/kotlin")
+    val output = layout.buildDirectory.dir("preprocessed")
+    inputs.dir(input)
+    inputs.property("mc", mcNumber)
+    outputs.dir(output)
+    doLast {
+        val out = output.get().asFile
+        out.deleteRecursively()
+        input.walkTopDown().filter { it.isFile }.forEach { source ->
+            val target = out.resolve(source.relativeTo(input).path)
+            target.parentFile.mkdirs()
+            target.writeText(preprocess(source.readText(), source.name))
+        }
+    }
+}
+
 val sharedSources by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("shared"))
     from(root.resolve("src/main/kotlin")) {
@@ -77,7 +146,7 @@ val sharedSources by tasks.registering(Sync::class) {
 }
 
 sourceSets.main {
-    kotlin.setSrcDirs(listOf<Any>(file("src/kotlin"), sharedSources))
+    kotlin.setSrcDirs(listOf<Any>(preprocessSources, sharedSources))
     resources.setSrcDirs(listOf(file("src/resources")))
 }
 
@@ -91,7 +160,7 @@ tasks.shadowJar {
     archiveClassifier = "dev"
     destinationDirectory = layout.buildDirectory.dir("devlibs")
     configurations = listOf(shaded)
-    listOf("kotlin", "net.blueva", "org.intellij.lang.annotations", "org.jetbrains.annotations").forEach {
+    listOf("kotlin", "net.blueva", "com.google.gson", "org.intellij.lang.annotations", "org.jetbrains.annotations").forEach {
         relocate(it, "io.github.dnlblasco.mcmcp.shadow.$it")
     }
     // The class scanner of these versions of Forge stops at anything newer than Java 8.

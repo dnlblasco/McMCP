@@ -22,7 +22,11 @@ import java.io.File
  * options.txt. All methods must be called on the client thread.
  */
 class SettingsController(private val client: Minecraft) : GameSettings {
+//#if MC >= 11200
     private val file = File(client.gameDir, "options.txt")
+//#else
+//$$     private val file = File(client.mcDataDir, "options.txt")
+//#endif
 
     private fun read(): LinkedHashMap<String, String> {
         client.gameSettings.saveOptions()

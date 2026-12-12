@@ -91,7 +91,11 @@ internal fun describeStack(stack: ItemStack) = JsonObject().apply {
     addProperty("name", stack.displayName)
     addProperty("count", stack.count)
     if (stack.metadata != 0) addProperty("data", stack.metadata)
+//#if MC >= 11200
     stack.tagCompound?.takeUnless { it.isEmpty }?.let { addProperty("nbt", it.toString()) }
+//#else
+//$$     stack.tagCompound?.takeUnless { it.hasNoTags() }?.let { addProperty("nbt", it.toString()) }
+//#endif
 }
 
 private fun slotKind(slot: Int) = when (slot) {
@@ -127,7 +131,11 @@ private fun describeEntity(entity: Entity, player: EntityPlayerSP) = JsonObject(
     addProperty("type", EntityList.getKey(entity)?.toString() ?: "minecraft:player")
     addProperty("name", entity.name)
     addPosition(entity)
+//#if MC >= 11200
     addProperty("distance", player.getDistance(entity).rounded())
+//#else
+//$$     addProperty("distance", player.getDistanceToEntity(entity).rounded())
+//#endif
 }
 
 fun readSurroundings(client: Minecraft, radius: Int): JsonObject {
@@ -154,8 +162,13 @@ fun readSurroundings(client: Minecraft, radius: Int): JsonObject {
             }
         })
         val nearby = world.loadedEntityList
+//#if MC >= 11200
             .filter { it !== player && player.getDistance(it) <= radius }
             .sortedBy { player.getDistance(it) }
+//#else
+//$$             .filter { it !== player && player.getDistanceToEntity(it) <= radius }
+//$$             .sortedBy { player.getDistanceToEntity(it) }
+//#endif
         addProperty("entities_in_radius", nearby.size)
         add("entities", JsonArray().apply {
             nearby.take(MAX_ENTITIES).forEach { add(describeEntity(it, player)) }
@@ -201,7 +214,11 @@ fun findBlocks(client: Minecraft, query: String, radius: Int, limit: Int, visibl
     fun isVisible(pos: BlockPos): Boolean {
         val middle = Vec3d(pos.x + 0.5, pos.y + 0.5, pos.z + 0.5)
         val points = listOf(middle) + EnumFacing.values().map {
+//#if MC >= 11200
             Vec3d(middle.x + it.xOffset * 0.45, middle.y + it.yOffset * 0.45, middle.z + it.zOffset * 0.45)
+//#else
+//$$             Vec3d(middle.x + it.frontOffsetX * 0.45, middle.y + it.frontOffsetY * 0.45, middle.z + it.frontOffsetZ * 0.45)
+//#endif
         }
         return points.any { point ->
             val hit = world.rayTraceBlocks(eye, point, false, true, false)
@@ -249,7 +266,11 @@ fun readTerrain(client: Minecraft, radius: Int): Terrain2D {
             val pos = BlockPos(x, y, z)
             val state: IBlockState = world.getBlockState(pos)
             if (state.block !== Blocks.AIR) {
+//#if MC >= 11200
                 color = state.getMapColor(world, pos).colorValue
+//#else
+//$$                 color = state.mapColor.colorValue
+//#endif
                 if (color != 0) break
             }
             y--

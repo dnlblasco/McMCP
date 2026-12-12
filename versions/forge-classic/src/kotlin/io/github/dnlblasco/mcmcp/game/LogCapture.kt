@@ -26,13 +26,21 @@ fun captureLogs(buffer: RingBuffer<LogEntry>) {
                     thrown.stackTraceToString().lineSequence().take(MAX_STACK_LINES).forEach { append('\n').append(it) }
                 }
             }
-            val level = LogLevel.entries.find { it.name == event.level.name() } ?: LogLevel.INFO
+            val level = LogLevel.entries.find { it.name == event.level.toString() } ?: LogLevel.INFO
             val logger = event.loggerName.orEmpty().substringAfterLast('.').ifEmpty { "root" }
+//#if MC >= 11200
             buffer.add(LogEntry(TIME.format(Instant.ofEpochMilli(event.timeMillis)), level, logger, message))
+//#else
+//$$             buffer.add(LogEntry(TIME.format(Instant.ofEpochMilli(event.millis)), level, logger, message))
+//#endif
         }
     }
     appender.start()
     val context = LogManager.getContext(false) as LoggerContext
+//#if MC >= 11200
     context.configuration.rootLogger.addAppender(appender, null, null)
+//#else
+//$$     context.configuration.getLoggerConfig("").addAppender(appender, null, null)
+//#endif
     context.updateLoggers()
 }

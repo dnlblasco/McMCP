@@ -47,9 +47,17 @@ class ScreenController(
             when (val element = findElement(screen, widgetId)) {
                 is GuiButton -> {
                     if (!element.enabled) throw ToolException("Widget $widgetId is disabled.")
+//#if MC >= 11100
                     (element.x + element.width / 2) to (element.y + element.height / 2)
+//#else
+//$$                     (element.xPosition + element.width / 2) to (element.yPosition + element.height / 2)
+//#endif
                 }
+//#if MC >= 11100
                 else -> (element as GuiTextField).let { (it.x + it.width / 2) to (it.y + it.height / 2) }
+//#else
+//$$                 else -> (element as GuiTextField).let { (it.xPosition + it.width / 2) to (it.yPosition + it.height / 2) }
+//#endif
             }
         } else {
             x!!.toInt() to y!!.toInt()
@@ -181,11 +189,11 @@ class ScreenController(
                     if (element is GuiButton) {
                         if (element.displayString.isNotEmpty()) addProperty("text", element.displayString)
                         if (!element.enabled) addProperty("active", false)
-                        listOf(element.x, element.y, element.width, element.height).forEach { bounds.add(it) }
+                        bounds(element).forEach { bounds.add(it) }
                     } else {
                         element as GuiTextField
                         addProperty("value", element.text)
-                        listOf(element.x, element.y, element.width, element.height).forEach { bounds.add(it) }
+                        bounds(element).forEach { bounds.add(it) }
                     }
                     add("bounds", bounds)
                 })
@@ -193,6 +201,18 @@ class ScreenController(
         })
         if (screen is GuiContainer) add("container", describeContainer(screen))
     }
+
+//#if MC >= 11100
+    private fun bounds(element: Any): List<Int> = when (element) {
+        is GuiButton -> listOf(element.x, element.y, element.width, element.height)
+        else -> (element as GuiTextField).let { listOf(it.x, it.y, it.width, it.height) }
+    }
+//#else
+//$$     private fun bounds(element: Any): List<Int> = when (element) {
+//$$         is GuiButton -> listOf(element.xPosition, element.yPosition, element.width, element.height)
+//$$         else -> (element as GuiTextField).let { listOf(it.xPosition, it.yPosition, it.width, it.height) }
+//$$     }
+//#endif
 
     private fun describeContainer(screen: GuiContainer) = JsonObject().apply {
         val carried = client.player!!.inventory.itemStack

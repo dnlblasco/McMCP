@@ -5,7 +5,11 @@ import net.minecraft.client.gui.GuiButton
 import net.minecraft.client.gui.GuiOptions
 import net.minecraft.client.gui.GuiScreen
 import net.minecraft.client.settings.KeyBinding
+//#if MC >= 11200
 import net.minecraft.util.text.ChatType
+//#else
+//$$ 
+//#endif
 import net.minecraft.util.text.ITextComponent
 import net.minecraftforge.client.event.ClientChatReceivedEvent
 import net.minecraftforge.client.event.GuiScreenEvent
@@ -36,7 +40,11 @@ object Platform {
         MinecraftForge.EVENT_BUS.register(Listener())
     }
 
+//#if MC >= 11200
     fun configDir(): Path = File(Minecraft.getMinecraft().gameDir, "config").toPath()
+//#else
+//$$     fun configDir(): Path = File(Minecraft.getMinecraft().mcDataDir, "config").toPath()
+//#endif
 
     fun modVersion(): String = Loader.instance().indexedModList["mcmcp"]?.version ?: "unknown"
 
@@ -118,8 +126,13 @@ object Platform {
         fun initialized(event: GuiScreenEvent.InitGuiEvent.Post) {
             if (event.gui is GuiOptions) {
                 optionsButtons.forEach { (button, _) ->
+//#if MC >= 11100
                     button.x = event.gui.width - 84
                     button.y = 6
+//#else
+//$$                     button.xPosition = event.gui.width - 84
+//$$                     button.yPosition = 6
+//#endif
                     event.buttonList.add(button)
                 }
             }
@@ -142,11 +155,19 @@ object Platform {
 
         @SubscribeEvent
         fun chat(event: ClientChatReceivedEvent) {
+//#if MC >= 11200
             val kind = when (event.type) {
                 ChatType.CHAT -> "chat"
                 ChatType.GAME_INFO -> "action_bar"
                 else -> "system"
             }
+//#else
+//$$             val kind = when (event.type.toInt()) {
+//$$                 0 -> "chat"
+//$$                 2 -> "action_bar"
+//$$                 else -> "system"
+//$$             }
+//#endif
             if (kind != "chat" && !filters.all { it(event.message) }) {
                 event.isCanceled = true
                 return
