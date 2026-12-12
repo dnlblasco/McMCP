@@ -19,3 +19,18 @@ internal typealias GameMode = net.minecraft.world.GameType
 //$$ internal val net.minecraft.client.Minecraft.world get() = theWorld
 //$$ internal val net.minecraft.block.state.IBlockState.propertyKeys get() = propertyNames
 //#endif
+
+//#if MC < 10900
+//$$ /** The kinds of slot click, in the order of the numbers the game used for them. */
+//$$ enum class ClickType { PICKUP, QUICK_MOVE, SWAP, CLONE, THROW, QUICK_CRAFT, PICKUP_ALL }
+//$$
+//$$ internal val net.minecraft.client.Minecraft.connection get() = netHandler
+//$$ internal val net.minecraft.world.WorldProvider.dimension: Int get() = dimensionId
+//$$ internal val net.minecraft.block.state.IBlockState.isOpaqueCube: Boolean get() = block.isOpaqueCube
+//$$ internal val net.minecraft.block.state.IBlockState.mapColor get() = block.getMapColor(this)
+//$$ internal val net.minecraft.block.state.IBlockState.material get() = block.material
+//$$ internal fun net.minecraft.block.state.IBlockState.getCollisionBoundingBox(world: net.minecraft.world.World, pos: net.minecraft.util.BlockPos) =
+//$$     block.getCollisionBoundingBox(world, pos, this)
+//$$ internal fun net.minecraft.world.chunk.IChunkProvider.getLoadedChunk(x: Int, z: Int): net.minecraft.world.chunk.Chunk? =
+//$$     provideChunk(x, z)?.takeUnless { it is net.minecraft.world.chunk.EmptyChunk }
+//#endif

@@ -37,8 +37,15 @@ internal object Compat {
 
 //#if MC >= 11000
     fun canUseCommands(client: Minecraft) = client.player?.canUseCommand(2, "setblock") == true
-//#else
+//#elseif MC >= 10900
 //$$     fun canUseCommands(client: Minecraft) = client.player?.canCommandSenderUseCommand(2, "setblock") == true
+//#else
+//$$     /** These clients are not told their permission level, so on a server it is the server that refuses the commands. */
+//$$     fun canUseCommands(client: Minecraft): Boolean {
+//$$         val player = client.player ?: return false
+//$$         val server = client.integratedServer?.takeIf { client.isIntegratedServerRunning } ?: return true
+//$$         return server.configurationManager.canSendCommands(player.gameProfile)
+//$$     }
 //#endif
 
     fun eyes(client: Minecraft): Vec3d = client.player!!.getPositionEyes(1f)
@@ -234,7 +241,12 @@ fun registerControlIndicator(panicKey: KeyBinding) {
         if (!ControlState.isActive || client.gameSettings.hideGUI) return
         val font = client.fontRenderer
         val title = "AI is controlling Minecraft"
-        val hint = if (panicKey.keyCode == 0) "Bind \"McMCP: toggle remote control\" to be able to stop it" else "Press ${panicKey.displayName} to stop"
+//#if MC >= 10900
+        val keyName = panicKey.displayName
+//#else
+//$$         val keyName = net.minecraft.client.settings.GameSettings.getKeyDisplayString(panicKey.keyCode)
+//#endif
+        val hint = if (panicKey.keyCode == 0) "Bind \"McMCP: toggle remote control\" to be able to stop it" else "Press $keyName to stop"
         val width = maxOf(font.getStringWidth(title) + 10, font.getStringWidth(hint)) + 12
         Gui.drawRect(4, 4, 4 + width, 30, 0xB0000000.toInt())
         Gui.drawRect(4, 4, 6, 30, 0xFFFF5555.toInt())

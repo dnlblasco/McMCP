@@ -120,6 +120,30 @@ fun preprocess(text: String, name: String): String {
     }
 }
 
+// Classes and constants that had another name before 1.9.
+val oldNames = listOf(
+    "net.minecraft.util.math.BlockPos" to "net.minecraft.util.BlockPos",
+    "net.minecraft.util.math.Vec3d" to "net.minecraft.util.Vec3",
+    "net.minecraft.util.math.RayTraceResult" to "net.minecraft.util.MovingObjectPosition",
+    "net.minecraft.util.text.ITextComponent" to "net.minecraft.util.IChatComponent",
+    "net.minecraft.util.text.TextComponentString" to "net.minecraft.util.ChatComponentText",
+    "net.minecraft.util.text.TextComponentTranslation" to "net.minecraft.util.ChatComponentTranslation",
+    "net.minecraft.inventory.ClickType" to "io.github.dnlblasco.mcmcp.game.ClickType",
+    "Vec3d" to "Vec3",
+    "RayTraceResult.Type" to "MovingObjectPosition.MovingObjectType",
+    "RayTraceResult" to "MovingObjectPosition",
+    "ITextComponent" to "IChatComponent",
+    "TextComponentString" to "ChatComponentText",
+    "TextComponentTranslation" to "ChatComponentTranslation",
+    "Block.REGISTRY" to "Block.blockRegistry",
+    "Blocks.AIR" to "Blocks.air",
+    "Blocks.CACTUS" to "Blocks.cactus",
+    "BlockMaterial.FIRE" to "BlockMaterial.fire",
+).map { (from, to) -> Regex("""(?<![\w])""" + Regex.escape(from) + """(?!\w)""") to to }
+
+fun renameOld(text: String): String =
+    if (mcNumber >= 10900) text else oldNames.fold(text) { result, (from, to) -> from.replace(result, to) }
+
 val preprocessSources by tasks.registering {
     val input = file("src/kotlin")
     val output = layout.buildDirectory.dir("preprocessed")
@@ -132,7 +156,7 @@ val preprocessSources by tasks.registering {
         input.walkTopDown().filter { it.isFile }.forEach { source ->
             val target = out.resolve(source.relativeTo(input).path)
             target.parentFile.mkdirs()
-            target.writeText(preprocess(source.readText(), source.name))
+            target.writeText(renameOld(preprocess(source.readText(), source.name)))
         }
     }
 }
@@ -189,6 +213,13 @@ tasks.assemble {
 // with the Minecraft launcher is used.
 tasks.withType<JavaExec>().configureEach {
     if (name.startsWith("runClient")) {
+        if (mcNumber < 10900) {
+            // Forge for 1.8 cannot load a mod that is spread over several directories.
+            dependsOn(tasks.shadowJar)
+            doFirst {
+                classpath = classpath.minus(sourceSets.main.get().output).plus(files(tasks.shadowJar.get().archiveFile))
+            }
+        }
         javaLauncher.set(null as JavaLauncher?)
         setExecutable(
             System.getenv("MCMCP_JAVA8")

@@ -127,7 +127,11 @@ class BuildCamera(
             val server = client.integratedServer
             if (server != null) {
                 val id = player.uniqueID
+//#if MC >= 10900
                 server.addScheduledTask(Runnable { server.playerList.getPlayerByUUID(id)?.connection?.setPlayerLocation(pose.x, y, pose.z, yaw, pitch) })
+//#else
+//$$                 server.addScheduledTask(Runnable { server.configurationManager.getPlayerByUUID(id)?.playerNetServerHandler?.setPlayerLocation(pose.x, y, pose.z, yaw, pitch) })
+//#endif
             } else {
                 runCommand(client, String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f %.1f %.1f", pose.x, y, pose.z, yaw, pitch))
             }

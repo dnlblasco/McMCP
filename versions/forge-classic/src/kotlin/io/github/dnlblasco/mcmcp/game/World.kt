@@ -27,7 +27,11 @@ import net.minecraft.entity.Entity
 import net.minecraft.entity.EntityList
 import net.minecraft.init.Blocks
 import net.minecraft.item.ItemStack
+//#if MC >= 10900
 import net.minecraft.potion.Potion
+//#else
+//$$ 
+//#endif
 import net.minecraft.util.EnumFacing
 import net.minecraft.util.math.BlockPos
 import net.minecraft.util.math.RayTraceResult
@@ -67,7 +71,11 @@ fun readPlayer(client: Minecraft): JsonObject {
         addProperty("yaw", player.rotationYaw.rounded())
         addProperty("pitch", player.rotationPitch.rounded())
         addProperty("on_ground", player.onGround)
+//#if MC >= 10900
         addProperty("dimension", "minecraft:" + client.world.provider.dimensionType.getName())
+//#else
+//$$         addProperty("dimension", "minecraft:" + client.world.provider.dimensionName.lowercase().replace(' ', '_'))
+//#endif
         Compat.gameMode(client)?.let { addProperty("game_mode", it.name.lowercase()) }
         addProperty("health", player.health.rounded())
         addProperty("max_health", player.maxHealth.rounded())
@@ -77,7 +85,11 @@ fun readPlayer(client: Minecraft): JsonObject {
         add("effects", JsonArray().apply {
             player.activePotionEffects.forEach { effect ->
                 add(JsonObject().apply {
+//#if MC >= 10900
                     addProperty("id", Potion.REGISTRY.getNameForObject(effect.potion).toString())
+//#else
+//$$                     addProperty("id", effect.effectName)
+//#endif
                     addProperty("level", effect.amplifier + 1)
                     addProperty("seconds_left", effect.duration / 20)
                 })
