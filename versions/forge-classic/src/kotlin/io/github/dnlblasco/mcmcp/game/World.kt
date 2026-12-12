@@ -264,7 +264,7 @@ fun readTerrain(client: Minecraft, radius: Int): Terrain2D {
         val x = minX + column
         val z = minZ + row
         if (!isLoaded(world, x shr 4, z shr 4)) continue
-        var y = world.getHeight(x, z)
+        var y = world.getHeight(BlockPos(x, 0, z)).y
         var color = 0
         // Glass and similar blocks have no map color: show what is below them.
         while (y >= 0) {

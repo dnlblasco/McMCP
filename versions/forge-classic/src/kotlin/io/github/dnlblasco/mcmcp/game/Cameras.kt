@@ -10,7 +10,6 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiIngameMenu
 import net.minecraft.entity.item.EntityArmorStand
 import net.minecraft.util.math.Vec3d
-import net.minecraft.world.GameType
 import net.minecraft.world.World
 import java.util.Locale
 import java.util.concurrent.CompletableFuture
@@ -119,7 +118,7 @@ class BuildCamera(
     private fun leavePlayerAt(pose: Viewpoint) {
         val feet = bridge.call {
             val player = client.player ?: return@call null
-            if (Compat.gameMode(client) != GameType.CREATIVE || !Compat.canUseCommands(client)) return@call null
+            if (Compat.gameMode(client) != GameMode.CREATIVE || !Compat.canUseCommands(client)) return@call null
             player.capabilities.isFlying = true
             player.sendPlayerAbilities()
             val y = pose.y - player.getEyeHeight()

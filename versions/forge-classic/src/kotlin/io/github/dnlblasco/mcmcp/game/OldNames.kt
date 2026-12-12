@@ -10,3 +10,12 @@ package io.github.dnlblasco.mcmcp.game
 //$$ internal val net.minecraft.util.math.Vec3d.z: Double get() = zCoord
 //$$ internal val net.minecraft.client.Minecraft.fontRenderer: net.minecraft.client.gui.FontRenderer get() = fontRendererObj
 //#endif
+
+//#if MC >= 11000
+internal typealias GameMode = net.minecraft.world.GameType
+//#else
+//$$ internal typealias GameMode = net.minecraft.world.WorldSettings.GameType
+//$$ internal val net.minecraft.client.Minecraft.player get() = thePlayer
+//$$ internal val net.minecraft.client.Minecraft.world get() = theWorld
+//$$ internal val net.minecraft.block.state.IBlockState.propertyKeys get() = propertyNames
+//#endif

@@ -16,7 +16,6 @@ import net.minecraft.client.settings.KeyBinding
 import net.minecraft.item.ItemStack
 import net.minecraft.util.math.Vec3d
 import net.minecraft.util.text.TextComponentString
-import net.minecraft.world.GameType
 import net.minecraftforge.fml.common.Loader
 import org.lwjgl.BufferUtils
 import org.lwjgl.input.Keyboard
@@ -34,9 +33,13 @@ internal object Compat {
 
     fun isIconified() = !Display.isVisible()
 
-    fun gameMode(client: Minecraft): GameType? = client.playerController?.currentGameType
+    fun gameMode(client: Minecraft): GameMode? = client.playerController?.currentGameType
 
+//#if MC >= 11000
     fun canUseCommands(client: Minecraft) = client.player?.canUseCommand(2, "setblock") == true
+//#else
+//$$     fun canUseCommands(client: Minecraft) = client.player?.canCommandSenderUseCommand(2, "setblock") == true
+//#endif
 
     fun eyes(client: Minecraft): Vec3d = client.player!!.getPositionEyes(1f)
 
@@ -206,7 +209,11 @@ fun registerPanicKey(scheduler: TaskScheduler): KeyBinding {
             KeyBinding.unPressAllKeys()
         }
         val message = if (enabled) "McMCP control enabled" else "McMCP control disabled"
+//#if MC >= 11000
         client.ingameGUI.setOverlayMessage(TextComponentString(message), false)
+//#else
+//$$         client.ingameGUI.setRecordPlaying(TextComponentString(message), false)
+//#endif
     }
 
     Platform.onTickEnd { client ->

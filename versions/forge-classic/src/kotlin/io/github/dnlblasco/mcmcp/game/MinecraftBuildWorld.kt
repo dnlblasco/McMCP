@@ -19,7 +19,6 @@ import net.minecraft.server.integrated.IntegratedServer
 import net.minecraft.util.ResourceLocation
 import net.minecraft.util.math.BlockPos
 import net.minecraft.util.text.TextComponentTranslation
-import net.minecraft.world.GameType
 import net.minecraft.world.World
 import java.io.File
 import java.util.concurrent.Callable
@@ -73,7 +72,7 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
     override fun requireEditable() = bridge.call {
         if (client.player == null || client.world == null) throw ToolException("No world is loaded. Use world_open or server_connect first.")
         val mode = Compat.gameMode(client)
-        if (mode != GameType.CREATIVE) {
+        if (mode != GameMode.CREATIVE) {
             throw ToolException(
                 "Building needs creative mode, and the player is in ${mode?.name?.lowercase() ?: "an unknown"} mode. " +
                     "Ask the user to switch to creative. Do not change the game mode unless they tell you to.",

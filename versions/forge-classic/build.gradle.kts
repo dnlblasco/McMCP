@@ -194,6 +194,10 @@ tasks.withType<JavaExec>().configureEach {
             System.getenv("MCMCP_JAVA8")
                 ?: (System.getProperty("user.home") + "/AppData/Local/Packages/Microsoft.4297127D64EC6_8wekyb3d8bbwe/LocalCache/Local/runtime/jre-legacy/windows-x64/jre-legacy/bin/java.exe"),
         )
-        if (project.hasProperty("smoke")) workingDir = file("build/smoke/$mc").apply { mkdirs() }
+        if (project.hasProperty("smoke")) {
+            workingDir = file("build/smoke/$mc").apply { mkdirs() }
+            // The OpenAL of the oldest versions crashes with some current audio devices, and tests need no sound.
+            environment("ALSOFT_DRIVERS", "null")
+        }
     }
 }
