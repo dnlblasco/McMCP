@@ -1,0 +1,9 @@
+[{
+  "modid": "mcmcp",
+  "name": "McMCP",
+  "description": "Control the Minecraft client over MCP.",
+  "version": "${version}",
+  "mcversion": "${minecraft}",
+  "url": "https://github.com/dnlblasco/McMCP",
+  "authorList": ["dnlblasco"]
+}]
