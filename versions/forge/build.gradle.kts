@@ -363,7 +363,7 @@ val preprocessSources by tasks.registering {
         for (dir in inputDirs) {
             dir.walkTopDown().filter { it.isFile }.forEach { source ->
                 val path = source.relativeTo(dir).invariantSeparatorsPath
-                val fabricOnly = dir !in own && ("/mcmcp/platform/" in path || path.endsWith("/ScreenMixin.java") || (mcNumber < 11502 && "/mcmcp/mixin/" in path) || path == "resources/fabric.mod.json")
+                val fabricOnly = dir !in own && ("/mcmcp/platform/" in path || path.endsWith("/ScreenMixin.java") || path.endsWith("/ClientHooks.kt") || (mcNumber < 11502 && "/mcmcp/mixin/" in path) || path == "resources/fabric.mod.json")
                 if (!fabricOnly) {
                     val target = out.resolve(path)
                     target.parentFile.mkdirs()
