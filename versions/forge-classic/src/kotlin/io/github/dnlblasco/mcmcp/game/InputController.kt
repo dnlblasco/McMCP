@@ -176,7 +176,7 @@ class InputController(
         val stack = player.inventory.getCurrentItem()
         JsonObject().apply {
             addProperty("slot", slot)
-            addProperty("item", if (stack.isEmpty) null else stack.displayName)
+            addProperty("item", if (stack.isEmpty) null else stack!!.displayName)
             addProperty("count", stack.count)
         }
     }

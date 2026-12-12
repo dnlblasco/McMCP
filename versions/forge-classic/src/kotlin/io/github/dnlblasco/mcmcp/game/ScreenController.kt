@@ -102,7 +102,7 @@ class ScreenController(
             throw ToolException("Slot $slot does not exist. This screen has slots 0 to ${menu.inventorySlots.lastIndex}.")
         }
         val player = client.player ?: throw ToolException("No world is loaded.")
-        client.playerController.windowClick(menu.windowId, slot, button, mode, player)
+        client.playerController!!.windowClick(menu.windowId, slot, button, mode, player)
     }
 
     private fun invoke(call: () -> Unit) {

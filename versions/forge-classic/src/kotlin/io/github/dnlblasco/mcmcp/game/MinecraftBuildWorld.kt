@@ -117,7 +117,11 @@ class MinecraftBuildWorld(private val client: Minecraft, private val bridge: Cli
             block(client.world?.takeIf { it.provider.dimension == where.dimension } ?: throw ToolException("The player left the world."))
         }
         return try {
+//#if MC >= 11100
             server.callFromMainThread(Callable { block(server.getWorld(where.dimension)) }).get(60, TimeUnit.SECONDS)
+//#else
+//$$             server.callFromMainThread(Callable { block(server.worldServerForDimension(where.dimension)) }).get(60, TimeUnit.SECONDS)
+//#endif
         } catch (e: ExecutionException) {
             throw e.cause ?: e
         }

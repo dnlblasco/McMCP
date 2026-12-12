@@ -86,7 +86,8 @@ fun readPlayer(client: Minecraft): JsonObject {
     }
 }
 
-internal fun describeStack(stack: ItemStack) = JsonObject().apply {
+internal fun describeStack(maybeStack: ItemStack?) = JsonObject().apply {
+    val stack = maybeStack!!
     addProperty("id", Compat.id(stack))
     addProperty("name", stack.displayName)
     addProperty("count", stack.count)
@@ -128,7 +129,11 @@ fun readInventory(client: Minecraft): JsonObject {
 
 private fun describeEntity(entity: Entity, player: EntityPlayerSP) = JsonObject().apply {
     addProperty("entity_id", entity.entityId)
+//#if MC >= 11100
     addProperty("type", EntityList.getKey(entity)?.toString() ?: "minecraft:player")
+//#else
+//$$     addProperty("type", EntityList.getEntityString(entity) ?: "minecraft:player")
+//#endif
     addProperty("name", entity.name)
     addPosition(entity)
 //#if MC >= 11200

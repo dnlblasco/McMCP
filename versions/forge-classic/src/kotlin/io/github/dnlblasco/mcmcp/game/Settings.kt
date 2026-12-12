@@ -203,7 +203,7 @@ class McMcpConfigScreen(private val parent: GuiScreen?, private val access: Conf
         val left = width / 2 - 155
         val right = width / 2 + 5
         var y = 24
-        port = GuiTextField(0, fontRenderer, left, y, 150, 20).apply {
+        port = GuiTextField(0, mc.fontRenderer, left, y, 150, 20).apply {
             maxStringLength = 5
             text = draft.port
         }
@@ -255,8 +255,8 @@ class McMcpConfigScreen(private val parent: GuiScreen?, private val access: Conf
 
     override fun drawScreen(mouseX: Int, mouseY: Int, partialTicks: Float) {
         drawDefaultBackground()
-        drawCenteredString(fontRenderer, "McMCP settings", width / 2, 8, 0xFFFFFF)
-        if (message.isNotEmpty()) drawCenteredString(fontRenderer, message, width / 2, height - 14, 0xFFFF55)
+        drawCenteredString(mc.fontRenderer, "McMCP settings", width / 2, 8, 0xFFFFFF)
+        if (message.isNotEmpty()) drawCenteredString(mc.fontRenderer, message, width / 2, height - 14, 0xFFFF55)
         port?.drawTextBox()
         super.drawScreen(mouseX, mouseY, partialTicks)
     }
