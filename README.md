@@ -4,7 +4,7 @@
 
 **Control your Minecraft client over [MCP](https://modelcontextprotocol.io)**
 
-![Minecraft](https://img.shields.io/badge/Minecraft-1.14_to_26.4-62B47A?style=for-the-badge)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.8_to_26.4-62B47A?style=for-the-badge)
 ![Loaders](https://img.shields.io/badge/Loaders-Fabric_%7C_NeoForge_%7C_Forge-DBD0B4?style=for-the-badge)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![Status](https://img.shields.io/badge/Status-WIP-yellow?style=for-the-badge)
@@ -34,7 +34,7 @@
 | --- | --- | --- |
 | [Fabric](https://fabricmc.net/use/) | 1.14 to 26.4 | [Fabric API](https://modrinth.com/mod/fabric-api) (not needed on 1.14) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) |
 | [NeoForge](https://neoforged.net/) | 1.20.1 to 26.4 | Nothing |
-| [Forge](https://files.minecraftforge.net/) | 1.14.4 to 26.4 | Nothing |
+| [Forge](https://files.minecraftforge.net/) | 1.8 to 1.12.2 and 1.14.4 to 26.4 | Nothing |
 
 Download the `.jar` for your loader and Minecraft version from the [latest release](https://github.com/dnlblasco/McMCP/releases/latest) (under Assets), put it in your `mods` folder and start the game.
 
