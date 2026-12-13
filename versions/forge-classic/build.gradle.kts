@@ -1,4 +1,4 @@
-// Forge builds for the versions of Minecraft before 1.13, which have their own game layer under src/ and share
+// Forge builds for Minecraft 1.8 to 1.13.2, which have their own game layer under src/ and share
 // everything that does not touch the game with the main build.
 //
 //   ./gradlew -p versions/forge-classic build -Pmc=1.12.2
@@ -145,18 +145,21 @@ fun renameOld(text: String): String =
     if (mcNumber >= 10900) text else oldNames.fold(text) { result, (from, to) -> from.replace(result, to) }
 
 val preprocessSources by tasks.registering {
-    val input = file("src/kotlin")
+    // Later directories replace files with the same path in earlier ones.
+    val inputDirs = listOfNotNull(file("src/kotlin"), file("src/kotlin-1.13").takeIf { mcNumber >= 11300 })
     val output = layout.buildDirectory.dir("preprocessed")
-    inputs.dir(input)
+    inputDirs.forEach { inputs.dir(it) }
     inputs.property("mc", mcNumber)
     outputs.dir(output)
     doLast {
         val out = output.get().asFile
         out.deleteRecursively()
-        input.walkTopDown().filter { it.isFile }.forEach { source ->
-            val target = out.resolve(source.relativeTo(input).path)
-            target.parentFile.mkdirs()
-            target.writeText(renameOld(preprocess(source.readText(), source.name)))
+        for (input in inputDirs) {
+            input.walkTopDown().filter { it.isFile }.forEach { source ->
+                val target = out.resolve(source.relativeTo(input).path)
+                target.parentFile.mkdirs()
+                target.writeText(renameOld(preprocess(source.readText(), source.name)))
+            }
         }
     }
 }
@@ -171,13 +174,13 @@ val sharedSources by tasks.registering(Sync::class) {
 
 sourceSets.main {
     kotlin.setSrcDirs(listOf<Any>(preprocessSources, sharedSources))
-    resources.setSrcDirs(listOf(file("src/resources")))
+    resources.setSrcDirs(listOf(file(if (mcNumber >= 11300) "src/resources-1.13" else "src/resources")))
 }
 
 tasks.processResources {
     val values = mapOf("version" to project.version.toString(), "minecraft" to mc)
     inputs.properties(values)
-    filesMatching("mcmod.info") { expand(values) }
+    filesMatching(listOf("mcmod.info", "META-INF/mods.toml")) { expand(values) }
 }
 
 tasks.shadowJar {
@@ -193,7 +196,7 @@ tasks.shadowJar {
     mergeServiceFiles()
     doLast {
         ZipFile(archiveFile.get().asFile).use { jar ->
-            val required = listOf("mcmod.info", "io/github/dnlblasco/mcmcp/platform/ForgeEntrypoint.class")
+            val required = listOf(if (mcNumber >= 11300) "META-INF/mods.toml" else "mcmod.info", "io/github/dnlblasco/mcmcp/platform/ForgeEntrypoint.class")
             val missing = required.filter { jar.getEntry(it) == null }
             check(missing.isEmpty()) { "The jar is missing $missing" }
         }

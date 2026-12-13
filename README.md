@@ -34,7 +34,7 @@
 | --- | --- | --- |
 | [Fabric](https://fabricmc.net/use/) | 1.14 to 26.4 | [Fabric API](https://modrinth.com/mod/fabric-api) (not needed on 1.14) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) |
 | [NeoForge](https://neoforged.net/) | 1.20.1 to 26.4 | Nothing |
-| [Forge](https://files.minecraftforge.net/) | 1.8 to 1.12.2 and 1.14.4 to 26.4 | Nothing |
+| [Forge](https://files.minecraftforge.net/) | 1.8 to 1.13.2 and 1.14.4 to 26.4 | Nothing |
 
 Download the `.jar` for your loader and Minecraft version from the [latest release](https://github.com/dnlblasco/McMCP/releases/latest) (under Assets), put it in your `mods` folder and start the game.
 

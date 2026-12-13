@@ -1,0 +1,9 @@
+modLoader="javafml"
+loaderVersion="[25,)"
+
+[[mods]]
+modId="mcmcp"
+version="${version}"
+displayName="McMCP"
+authors="dnlblasco"
+description="Control the Minecraft client over MCP."
