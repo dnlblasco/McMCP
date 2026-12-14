@@ -73,6 +73,9 @@ jobs:
             21
             25
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # A half written Minecraft jar from a failed run would be restored and reused by later runs.
+          cache-disabled: ${{ matrix.build == 'forge-classic' }}
       - name: Build every supported version
         run: |
           mkdir dist
