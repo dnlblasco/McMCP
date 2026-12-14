@@ -35,11 +35,14 @@ repositories {
 
 val libraries = listOf("net.blueva:luak-core-jvm:26.14", "org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
 
+// -Pjar=<path> makes runClient load that jar from the mods directory, as a player would, instead of these sources.
+val jarUnderTest = findProperty("jar")?.toString()
+
 runs {
     configureEach {
         modSource(sourceSets.main.get())
         // Libraries that are not mods have to be put on the game classpath of dev runs explicitly.
-        dependencies {
+        if (jarUnderTest == null) dependencies {
             for (library in libraries) runtime(project.dependencies.create(library))
         }
     }
@@ -249,4 +252,20 @@ tasks.jar {
 tasks.withType<Jar>().matching { it.name == "jarJar" }.configureEach {
     archiveClassifier = ""
     from(root.resolve("LICENSE"))
+}
+
+jarUnderTest?.let { jar ->
+    sourceSets.main {
+        java.setSrcDirs(emptyList<File>())
+        resources.setSrcDirs(emptyList<File>())
+    }
+    kotlin.sourceSets.main { kotlin.setSrcDirs(emptyList<File>()) }
+    tasks.matching { it.name == "runClient" }.configureEach {
+        doFirst {
+            val mods = file("build/smoke/$mc/mods")
+            mods.deleteRecursively()
+            mods.mkdirs()
+            file(jar).copyTo(mods.resolve(file(jar).name))
+        }
+    }
 }

@@ -42,7 +42,7 @@ neoForge {
             if (hasProperty("smoke")) gameDirectory = file("build/smoke/$mc")
         }
     }
-    mods {
+    if (!hasProperty("jar")) mods {
         register("mcmcp") {
             sourceSet(sourceSets.main.get())
         }
@@ -55,7 +55,7 @@ dependencies {
         implementation(library)
         jarJar(library)
         // Before 1.21.9, libraries that are not mods have to be put on the game classpath of dev runs explicitly.
-        if (mcNumber < 12109) "additionalRuntimeClasspath"(library)
+        if (mcNumber < 12109 && !hasProperty("jar")) "additionalRuntimeClasspath"(library)
     }
 }
 
@@ -226,4 +226,21 @@ tasks.processResources {
 
 tasks.jar {
     from(root.resolve("LICENSE"))
+}
+
+// -Pjar=<path> makes runClient load that jar from the mods directory, as a player would, instead of these sources.
+findProperty("jar")?.let { jar ->
+    sourceSets.main {
+        java.setSrcDirs(emptyList<File>())
+        resources.setSrcDirs(emptyList<File>())
+    }
+    kotlin.sourceSets.main { kotlin.setSrcDirs(emptyList<File>()) }
+    tasks.matching { it.name == "runClient" }.configureEach {
+        doFirst {
+            val mods = file("build/smoke/$mc/mods")
+            mods.deleteRecursively()
+            mods.mkdirs()
+            file(jar).copyTo(mods.resolve(file(jar).name))
+        }
+    }
 }
