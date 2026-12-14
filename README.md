@@ -53,11 +53,59 @@ cd McMCP
 
 ## Connect
 
-Start the game and add a Streamable HTTP server to your MCP client with this URL:
+Start the game, then add McMCP to your agent.
 
+**Claude Code**
+
+```sh
+claude mcp add --transport http --scope user minecraft http://127.0.0.1:25599/mcp
 ```
-http://127.0.0.1:25599/mcp
+
+**Codex**
+
+```sh
+codex mcp add minecraft --url http://127.0.0.1:25599/mcp
 ```
+
+**Antigravity CLI (agy)**
+
+```sh
+agy mcp add minecraft http://127.0.0.1:25599/mcp
+```
+
+**Gemini CLI**
+
+```sh
+gemini mcp add --transport http --scope user minecraft http://127.0.0.1:25599/mcp
+```
+
+**VS Code**
+
+```sh
+code --add-mcp '{"name":"minecraft","type":"http","url":"http://127.0.0.1:25599/mcp"}'
+```
+
+**OpenCode**, in `~/.config/opencode/opencode.json`:
+
+```json
+{
+  "mcp": {
+    "minecraft": { "type": "remote", "url": "http://127.0.0.1:25599/mcp", "enabled": true }
+  }
+}
+```
+
+**Cursor**, in `~/.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "minecraft": { "url": "http://127.0.0.1:25599/mcp" }
+  }
+}
+```
+
+Any other client works too: add a Streamable HTTP server with the URL `http://127.0.0.1:25599/mcp`.
 
 ## Configuration
 
