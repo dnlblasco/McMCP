@@ -86,3 +86,15 @@ if (hasProperty("smoke")) {
         runDir = "build/smoke/$minecraftVersion"
     }
 }
+
+// -Pprod adds prodClient, which runs a packaged jar as a player would. -Pjar=<path> picks another jar.
+if (hasProperty("prod")) {
+    dependencies {
+        "productionRuntimeMods"("net.fabricmc.fabric-api:fabric-api:${property("fabric_api_version")}")
+        "productionRuntimeMods"("net.fabricmc:fabric-language-kotlin:${property("fabric_kotlin_version")}")
+    }
+    tasks.register<net.fabricmc.loom.task.prod.ClientProductionRunTask>("prodClient") {
+        runDir = file("build/smoke/${project.property("minecraft_version")}")
+        findProperty("jar")?.let { mods.setFrom(file(it), configurations.named("productionRuntimeMods")) }
+    }
+}
