@@ -53,8 +53,8 @@ jobs:
             !fabric/modern/build/libs/*-sources.jar
           if-no-files-found: error
 
-  # The versions of each build run one after another in a single job: in parallel they all download the same
-  # things at once and the Maven repositories start answering 429.
+  # The versions of each job run one after another: too many in parallel download the same things at once and
+  # the Maven repositories start answering 429. Slow builds are split into a few shards.
   versions:
     needs: prepare
     runs-on: ubuntu-latest
@@ -62,7 +62,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        build: [fabric/legacy, neoforge/modern, neoforge/early, forge/modern, forge/legacy, forge/classic]
+        include:
+          - { build: fabric/legacy, shard: 1, shards: 1 }
+          - { build: neoforge/modern, shard: 1, shards: 1 }
+          - { build: neoforge/early, shard: 1, shards: 1 }
+          - { build: forge/modern, shard: 1, shards: 3 }
+          - { build: forge/modern, shard: 2, shards: 3 }
+          - { build: forge/modern, shard: 3, shards: 3 }
+          - { build: forge/legacy, shard: 1, shards: 1 }
+          - { build: forge/classic, shard: 1, shards: 1 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -80,7 +88,7 @@ jobs:
         run: |
           mkdir dist
           dir=${{ matrix.build }}
-          for mc in $(cat $dir/supported.txt); do
+          for mc in $(awk 'NF && (NR - 1) % ${{ matrix.shards }} == ${{ matrix.shard }} - 1' $dir/supported.txt); do
             echo "::group::Minecraft $mc"
             for attempt in 1 2 3; do
               ./gradlew -p $dir build -Pmc=$mc -PmodVersion=${{ needs.prepare.outputs.version }} && break
@@ -99,9 +107,10 @@ jobs:
           find $dir/build/1.20.1/libs -name 'mcmcp-neoforge-*.jar' ! -name '*-sources.jar' ! -name '*-slim.jar' -exec cp {} dist/ \;
       - name: Name the artifact
         id: artifact
-        run: echo "name=${BUILD/\//-}" >> "$GITHUB_OUTPUT"
+        run: echo "name=${BUILD/\//-}-$SHARD" >> "$GITHUB_OUTPUT"
         env:
           BUILD: ${{ matrix.build }}
+          SHARD: ${{ matrix.shard }}
       - uses: actions/upload-artifact@v4
         with:
           name: jars-${{ steps.artifact.outputs.name }}
