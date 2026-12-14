@@ -41,12 +41,12 @@ Download the `.jar` for your loader and Minecraft version from the [latest relea
 <details>
 <summary>Build from source</summary>
 
-Needs a JDK. The jar ends up in `build/libs`.
+Needs a JDK. Each loader has its own directory, and code shared by all of them is in `common`. For Fabric on 26.4 the jar ends up in `fabric/modern/build/libs`.
 
 ```sh
 git clone https://github.com/dnlblasco/McMCP.git
 cd McMCP
-./gradlew build
+./gradlew -p fabric/modern build
 ```
 
 </details>
