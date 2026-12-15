@@ -52,7 +52,7 @@ legacyForge {
             gameDirectory = file(if (hasProperty("smoke")) "build/smoke/$mc" else "run")
         }
     }
-    mods {
+    if (!hasProperty("jar")) mods {
         register("mcmcp") {
             sourceSet(sourceSets.main.get())
         }
@@ -73,7 +73,7 @@ dependencies {
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
     for (library in listOf("net.blueva:luak-core-jvm:26.14", "org.jetbrains.kotlin:kotlin-stdlib:2.5.0")) {
         implementation(library)
-        "additionalRuntimeClasspath"(library)
+        if (!hasProperty("jar")) "additionalRuntimeClasspath"(library)
     }
 }
 
@@ -346,4 +346,23 @@ tasks.shadowJar {
             check(missing.isEmpty()) { "The jar is missing $missing" }
         }
     }
+}
+
+// -Pjar=<path> makes runClient load that jar, remapped to the names of the development game, instead of these sources.
+findProperty("jar")?.let { jar ->
+    sourceSets.main {
+        java.setSrcDirs(emptyList<File>())
+        resources.setSrcDirs(emptyList<File>())
+    }
+    kotlin.sourceSets.main { kotlin.setSrcDirs(emptyList<File>()) }
+    // Only dependencies with coordinates can be remapped, so the jar gets a repository of its own.
+    val source = file(jar)
+    val version = source.lastModified().toString()
+    val repository = file("build/jar-under-test")
+    val published = repository.resolve("test/mcmcp/$version")
+    published.mkdirs()
+    source.copyTo(published.resolve("mcmcp-$version.jar"), overwrite = true)
+    published.resolve("mcmcp-$version.pom").writeText("<project><modelVersion>4.0.0</modelVersion><groupId>test</groupId><artifactId>mcmcp</artifactId><version>$version</version></project>")
+    repositories.maven(repository)
+    dependencies { add("modRuntimeOnly", "test:mcmcp:$version") }
 }
