@@ -36,7 +36,7 @@ repositories {
 val libraries = listOf("net.blueva:luak-core-jvm:26.14", "org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
 
 // -Pjar=<path> makes runClient load that jar from the mods directory, as a player would, instead of these sources.
-val jarUnderTest = findProperty("jar")?.toString()
+val jarUnderTest = providers.gradleProperty("jar").orNull?.toString()
 
 runs {
     configureEach {

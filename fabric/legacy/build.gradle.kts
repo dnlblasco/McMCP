@@ -356,6 +356,6 @@ if (hasProperty("prod")) {
     tasks.register<net.fabricmc.loom.task.prod.ClientProductionRunTask>("prodClient") {
         runDir = file("build/smoke/$mc")
         // -Pjar=<path> runs that jar instead of this build's own.
-        findProperty("jar")?.let { mods.setFrom(file(it), configurations.named("productionRuntimeMods")) }
+        providers.gradleProperty("jar").orNull?.let { mods.setFrom(file(it), configurations.named("productionRuntimeMods")) }
     }
 }

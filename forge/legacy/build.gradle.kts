@@ -52,7 +52,7 @@ legacyForge {
             gameDirectory = file(if (hasProperty("smoke")) "build/smoke/$mc" else "run")
         }
     }
-    if (!hasProperty("jar")) mods {
+    if (!providers.gradleProperty("jar").isPresent) mods {
         register("mcmcp") {
             sourceSet(sourceSets.main.get())
         }
@@ -73,7 +73,7 @@ dependencies {
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
     for (library in listOf("net.blueva:luak-core-jvm:26.14", "org.jetbrains.kotlin:kotlin-stdlib:2.5.0")) {
         implementation(library)
-        if (!hasProperty("jar")) "additionalRuntimeClasspath"(library)
+        if (!providers.gradleProperty("jar").isPresent) "additionalRuntimeClasspath"(library)
     }
 }
 
@@ -349,7 +349,7 @@ tasks.shadowJar {
 }
 
 // -Pjar=<path> makes runClient load that jar, remapped to the names of the development game, instead of these sources.
-findProperty("jar")?.let { jar ->
+providers.gradleProperty("jar").orNull?.let { jar ->
     sourceSets.main {
         java.setSrcDirs(emptyList<File>())
         resources.setSrcDirs(emptyList<File>())

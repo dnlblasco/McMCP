@@ -39,6 +39,7 @@ tasks.register("bundle") {
             ZipFile(build).use { zip ->
                 @Suppress("UNCHECKED_CAST")
                 val mod = (JsonSlurper().parse(zip.read("fabric.mod.json"), "UTF-8") as Map<String, Any?>).toMutableMap()
+                check(zip.getEntry("io/github/dnlblasco/mcmcp/platform/FabricEntrypoint.class") != null) { "${build.name} has no entrypoint class" }
                 mod.remove("jars")
                 mod["id"] = "mcmcp-impl"
                 // Two nested mods with the same id and version would be taken for the same mod.

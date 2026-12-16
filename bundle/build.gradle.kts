@@ -148,6 +148,7 @@ tasks.register("bundle") {
             variants.appendLine("version.$minecraft=$id")
             ZipFile(build).use { zip ->
                 val present = zip.entries().asSequence().map { it.name }.toSet()
+                check(present.any { it.startsWith("${root}platform/") && it.endsWith("Entrypoint.class") }) { "${build.name} has no entrypoint class" }
                 if ("mcmcp.mixins.json" !in present) variants.appendLine("mixins.$id=")
                 for (entry in zip.entries()) {
                     val name = entry.name

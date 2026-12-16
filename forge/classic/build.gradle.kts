@@ -217,7 +217,7 @@ tasks.assemble {
 tasks.withType<JavaExec>().configureEach {
     if (name.startsWith("runClient")) {
         // -Pjar=<path> loads that jar instead of these sources. It has to use the names of the development game.
-        val underTest = findProperty("jar")?.let { file(it) }
+        val underTest = providers.gradleProperty("jar").orNull?.let { file(it) }
         if (underTest != null) {
             doFirst {
                 classpath = classpath.minus(sourceSets.main.get().output).plus(files(underTest))
@@ -242,7 +242,7 @@ tasks.withType<JavaExec>().configureEach {
     }
 }
 
-if (hasProperty("jar")) {
+if (providers.gradleProperty("jar").isPresent) {
     sourceSets.main {
         java.setSrcDirs(emptyList<File>())
         resources.setSrcDirs(emptyList<File>())

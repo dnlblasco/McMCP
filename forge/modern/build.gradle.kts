@@ -555,7 +555,7 @@ if (usesSrg) {
 // Forge 36 finds a mod folder on the classpath but scans it as if it were a jar, so development runs get the jar.
 if (mcNumber < 11700) {
     tasks.withType<JavaExec>().matching { it.name == "runClient" }.configureEach {
-        val underTest = findProperty("jar")?.let { file(it) }
+        val underTest = providers.gradleProperty("jar").orNull?.let { file(it) }
         if (underTest == null) dependsOn(tasks.shadowJar)
         val jar: Any = underTest ?: tasks.shadowJar.flatMap { it.archiveFile }
         systemProperty("mixin.env.disableRefMap", "true")
@@ -582,7 +582,7 @@ tasks.shadowJar {
 
 // -Pjar=<path> makes runClient load that jar from the mods directory, as a player would, instead of these sources.
 // Only for the versions that run on the official names.
-findProperty("jar")?.let { jar ->
+providers.gradleProperty("jar").orNull?.let { jar ->
     sourceSets.main {
         java.setSrcDirs(emptyList<File>())
         resources.setSrcDirs(emptyList<File>())
