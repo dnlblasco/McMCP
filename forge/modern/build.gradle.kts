@@ -555,8 +555,9 @@ if (usesSrg) {
 // Forge 36 finds a mod folder on the classpath but scans it as if it were a jar, so development runs get the jar.
 if (mcNumber < 11700) {
     tasks.withType<JavaExec>().matching { it.name == "runClient" }.configureEach {
-        val jar = tasks.shadowJar.flatMap { it.archiveFile }
-        dependsOn(tasks.shadowJar)
+        val underTest = findProperty("jar")?.let { file(it) }
+        if (underTest == null) dependsOn(tasks.shadowJar)
+        val jar: Any = underTest ?: tasks.shadowJar.flatMap { it.archiveFile }
         systemProperty("mixin.env.disableRefMap", "true")
         // Before 1.16.5 the launcher and its coremods need internals of the JDK that are gone in Java 17.
         // Forge 28 cannot read the classes of Java 11 either.

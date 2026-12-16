@@ -216,7 +216,13 @@ tasks.assemble {
 // with the Minecraft launcher is used.
 tasks.withType<JavaExec>().configureEach {
     if (name.startsWith("runClient")) {
-        if (mcNumber < 10900) {
+        // -Pjar=<path> loads that jar instead of these sources. It has to use the names of the development game.
+        val underTest = findProperty("jar")?.let { file(it) }
+        if (underTest != null) {
+            doFirst {
+                classpath = classpath.minus(sourceSets.main.get().output).plus(files(underTest))
+            }
+        } else if (mcNumber < 10900) {
             // Forge for 1.8 cannot load a mod that is spread over several directories.
             dependsOn(tasks.shadowJar)
             doFirst {
@@ -234,4 +240,12 @@ tasks.withType<JavaExec>().configureEach {
             environment("ALSOFT_DRIVERS", "null")
         }
     }
+}
+
+if (hasProperty("jar")) {
+    sourceSets.main {
+        java.setSrcDirs(emptyList<File>())
+        resources.setSrcDirs(emptyList<File>())
+    }
+    kotlin.sourceSets.main { kotlin.setSrcDirs(emptyList<File>()) }
 }
