@@ -222,6 +222,10 @@ tasks.withType<JavaExec>().configureEach {
             doFirst {
                 classpath = classpath.minus(sourceSets.main.get().output).plus(files(underTest))
             }
+        } else if (providers.gradleProperty("publishedJar").isPresent) {
+            doFirst {
+                classpath = classpath.minus(sourceSets.main.get().output)
+            }
         } else if (mcNumber < 10900) {
             // Forge for 1.8 cannot load a mod that is spread over several directories.
             dependsOn(tasks.shadowJar)
@@ -248,4 +252,23 @@ if (providers.gradleProperty("jar").isPresent) {
         resources.setSrcDirs(emptyList<File>())
     }
     kotlin.sourceSets.main { kotlin.setSrcDirs(emptyList<File>()) }
+}
+
+// -PpublishedJar=<path> runs a jar as it is published, with the names of the real game, remapped to the development ones.
+providers.gradleProperty("publishedJar").orNull?.let { jar ->
+    sourceSets.main {
+        java.setSrcDirs(emptyList<File>())
+        resources.setSrcDirs(emptyList<File>())
+    }
+    kotlin.sourceSets.main { kotlin.setSrcDirs(emptyList<File>()) }
+    val source = file(jar)
+    // The remapped jar is cached by name, and it differs for every version of the game.
+    val version = source.lastModified().toString() + "-" + mc.replace(".", "")
+    val repository = file("build/jar-under-test")
+    val published = repository.resolve("test/mcmcp/$version")
+    published.mkdirs()
+    source.copyTo(published.resolve("mcmcp-$version.jar"), overwrite = true)
+    published.resolve("mcmcp-$version.pom").writeText("<project><modelVersion>4.0.0</modelVersion><groupId>test</groupId><artifactId>mcmcp</artifactId><version>$version</version></project>")
+    repositories.maven(repository)
+    dependencies { add("modImplementation", "test:mcmcp:$version") }
 }
