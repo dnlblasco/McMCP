@@ -93,7 +93,7 @@ jobs:
             for attempt in 1 2 3; do
               ./gradlew -p $dir build -Pmc=$mc -PmodVersion=${{ needs.prepare.outputs.version }} && break
               if [ $attempt = 3 ]; then echo "::error::$mc failed to build"; exit 1; fi
-              sleep 60
+              sleep $(( attempt * 120 ))
             done
             find $dir/build/$mc/libs -name 'mcmcp-*.jar' ! -name '*-sources.jar' ! -name '*-slim.jar' -exec cp {} dist/ \;
             rm -rf $dir/build/$mc
@@ -117,23 +117,64 @@ jobs:
           path: dist/*.jar
           if-no-files-found: error
 
+  # One jar per loader, three for Forge, out of the builds of the jobs above.
+  package:
+    needs: [prepare, fabric, versions]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: jars-*
+          merge-multiple: true
+          path: builds
+      - name: Pack the builds
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          jars=$PWD/builds
+          ./gradlew -p fabric/bundle bundle -Pjars=$jars -PmodVersion=$VERSION
+          ./gradlew -p bundle bundle -Ploader=neoforge -Pjars=$jars -PmodVersion=$VERSION
+          ./gradlew -p bundle bundle -Ploader=forge -Pfrom=1.8 -Pto=1.12.2 -PminJava=8 -Pjars=$jars -PmodVersion=$VERSION
+          ./gradlew -p bundle bundle -Ploader=forge -Pfrom=1.13.2 -Pto=1.16.5 -PminJava=8 -Pjars=$jars -PmodVersion=$VERSION
+          ./gradlew -p bundle bundle -Ploader=forge -Pfrom=1.17.1 -Pto=26.4 -PminJava=16 -Pjars=$jars -PmodVersion=$VERSION
+          mkdir dist
+          cp fabric/bundle/build/libs/*.jar bundle/build/libs/*.jar dist/
+          ls -la dist
+          test $(ls dist | wc -l) = 5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/*.jar
+          if-no-files-found: error
+
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [prepare, fabric, versions]
+    needs: [prepare, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: jars-*
-          merge-multiple: true
+          name: release
           path: dist
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ needs.prepare.outputs.version }}
         run: |
+          # The token may not tag a commit whose workflows differ from those on main. The run for the newer commit publishes.
+          changed=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq '[.files[]?.filename | select(startswith(".github/workflows/"))] | length')
+          if [ "$changed" != 0 ]; then
+            echo "::notice::main has newer workflows, leaving the release to its run"
+            exit 0
+          fi
           gh release create "$TAG" dist/*.jar \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \

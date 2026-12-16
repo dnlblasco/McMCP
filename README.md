@@ -30,13 +30,15 @@
 
 ## Installation
 
-| Loader | Minecraft | Also needs |
-| --- | --- | --- |
-| [Fabric](https://fabricmc.net/use/) | 1.14 to 26.4 | [Fabric API](https://modrinth.com/mod/fabric-api) (not needed on 1.14) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) |
-| [NeoForge](https://neoforged.net/) | 1.20.1 to 26.4 | Nothing |
-| [Forge](https://files.minecraftforge.net/) | 1.8 to 1.13.2 and 1.14.4 to 26.4 | Nothing |
+Download one file from the [latest release](https://github.com/dnlblasco/McMCP/releases/latest) (under Assets), put it in your `mods` folder and start the game. Each file works on every version in its row.
 
-Download the `.jar` for your loader and Minecraft version from the [latest release](https://github.com/dnlblasco/McMCP/releases/latest) (under Assets), put it in your `mods` folder and start the game.
+| Loader | Minecraft | File | Also needs |
+| --- | --- | --- | --- |
+| [Fabric](https://fabricmc.net/use/) | 1.14 to 26.4 | `mcmcp-fabric-<version>.jar` | [Fabric API](https://modrinth.com/mod/fabric-api) (not needed on 1.14) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) |
+| [NeoForge](https://neoforged.net/) | 1.20.1 to 26.4 | `mcmcp-neoforge-<version>.jar` | Nothing |
+| [Forge](https://files.minecraftforge.net/) | 1.17.1 to 26.4 | `mcmcp-forge-1.17.1-26.4-<version>.jar` | Nothing |
+| | 1.13.2 to 1.16.5 | `mcmcp-forge-1.13.2-1.16.5-<version>.jar` | Nothing |
+| | 1.8 to 1.12.2 | `mcmcp-forge-1.8-1.12.2-<version>.jar` | Nothing |
 
 <details>
 <summary>Build from source</summary>
