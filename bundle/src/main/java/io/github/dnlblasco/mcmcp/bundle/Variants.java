@@ -62,7 +62,8 @@ final class Variants {
                 // Try the next class loader.
             }
         }
-        return "(unknown)";
+        // The game has this file since 1.14, and the only older version that is packed like this is 1.13.2.
+        return "1.13.2";
     }
 
     private static String read(URL url) throws IOException {

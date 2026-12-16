@@ -578,3 +578,21 @@ tasks.shadowJar {
         }
     }
 }
+
+// -Pjar=<path> makes runClient load that jar from the mods directory, as a player would, instead of these sources.
+// Only for the versions that run on the official names.
+findProperty("jar")?.let { jar ->
+    sourceSets.main {
+        java.setSrcDirs(emptyList<File>())
+        resources.setSrcDirs(emptyList<File>())
+    }
+    kotlin.sourceSets.main { kotlin.setSrcDirs(emptyList<File>()) }
+    tasks.withType<JavaExec>().matching { it.name == "runClient" }.configureEach {
+        doFirst {
+            val mods = file("build/smoke/$mc/mods")
+            mods.deleteRecursively()
+            mods.mkdirs()
+            file(jar).copyTo(mods.resolve(file(jar).name))
+        }
+    }
+}

@@ -12,7 +12,9 @@ public final class MixinPlugin implements IMixinConfigPlugin {
     @Override
     public List<String> getMixins() {
         List<String> names = new ArrayList<String>();
-        for (String name : Variants.get("mixins").split(",")) names.add(Variants.current() + "." + name);
+        for (String name : Variants.get("mixins").split(",")) {
+            if (!name.isEmpty()) names.add(Variants.current() + "." + name);
+        }
         return names;
     }
 
