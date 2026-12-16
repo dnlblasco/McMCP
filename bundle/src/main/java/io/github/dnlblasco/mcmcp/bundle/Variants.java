@@ -62,8 +62,23 @@ final class Variants {
                 // Try the next class loader.
             }
         }
-        // The game has this file since 1.14, and the only older version that is packed like this is 1.13.2.
-        return "1.13.2";
+        String old = fromOldForge();
+        // The game has this file since 1.14, which leaves 1.13.2.
+        return old != null ? old : "1.13.2";
+    }
+
+    /** Forge for 1.8 to 1.12.2 keeps the version of the game in a constant, in a place that moved. */
+    private static String fromOldForge() {
+        String[][] constants = {{"net.minecraftforge.common.ForgeVersion", "mcVersion"}, {"net.minecraftforge.common.MinecraftForge", "MC_VERSION"}};
+        for (String[] constant : constants) {
+            try {
+                Object value = Class.forName(constant[0], false, Variants.class.getClassLoader()).getField(constant[1]).get(null);
+                if (value != null && table().containsKey("version." + value)) return value.toString();
+            } catch (ReflectiveOperationException | LinkageError ignored) {
+                // Not in this version of Forge.
+            }
+        }
+        return null;
     }
 
     private static String read(URL url) throws IOException {

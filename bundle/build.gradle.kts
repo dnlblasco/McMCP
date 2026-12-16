@@ -34,7 +34,12 @@ repositories {
 }
 
 val stubs by sourceSets.creating
+// Forge for 1.8 to 1.12.2 has a different @Mod under the same name, so its bootstrap is compiled apart.
+val stubsClassic by sourceSets.creating
+val classic by sourceSets.creating
 dependencies {
+    "classicCompileOnly"(stubsClassic.output)
+    "classicCompileOnly"(sourceSets.main.get().output)
     "stubsCompileOnly"("org.ow2.asm:asm-tree:9.9")
     compileOnly(stubs.output)
     compileOnly("org.ow2.asm:asm-tree:9.9")
@@ -98,7 +103,7 @@ fun relocateClass(bytes: ByteArray, id: String, libraries: String): ByteArray {
 fun versionKey(version: String): String = version.split(".").joinToString(".") { it.padStart(3, '0') }
 
 tasks.register("bundle") {
-    dependsOn(tasks.classes)
+    dependsOn(tasks.classes, classic.classesTaskName)
     val jarsDir = file(findProperty("jars")?.toString() ?: "jars")
     val range = if (from != null && to != null) "$from-$to-" else ""
     val output = layout.buildDirectory.file("libs/mcmcp-$loader-$range$modVersion.jar")
@@ -106,7 +111,7 @@ tasks.register("bundle") {
     val highest = to?.let(::versionKey)
     val java = javaVersion
     val license = file("../LICENSE")
-    val classes = sourceSets.main.get().output.classesDirs
+    val classes = sourceSets.main.get().output.classesDirs + classic.output.classesDirs
     val version = modVersion
     val target = loader
     inputs.dir(jarsDir)
@@ -166,13 +171,20 @@ tasks.register("bundle") {
                 }
             }
         }
+        val versions = builds.map { it.first }
+        // Before 1.13 there is no mods.toml, and no mixins either.
+        val isClassic = versionKey(versions.last()) < versionKey("1.13")
         classes.forEach { dir ->
-            dir.walkTopDown().filter { it.isFile }.forEach { entries[it.relativeTo(dir).invariantSeparatorsPath] = it.readBytes() }
+            dir.walkTopDown().filter { it.isFile }.forEach {
+                val name = it.relativeTo(dir).invariantSeparatorsPath
+                val wanted = if (isClassic) name.endsWith("/Variants.class") || "/ClassicForgeBootstrap" in name else "/ClassicForgeBootstrap" !in name
+                if (wanted) entries[name] = it.readBytes()
+            }
         }
         entries["mcmcp-variants.properties"] = variants.toString().toByteArray()
         entries["LICENSE"] = license.readBytes()
         // Older versions warn about a mod without one. The range covers every version of the game.
-        entries["pack.mcmeta"] = """{"pack":{"description":"McMCP","pack_format":15,"supported_formats":[1,999],"min_format":1,"max_format":999}}""".toByteArray()
+        if (!isClassic) entries["pack.mcmeta"] = """{"pack":{"description":"McMCP","pack_format":15,"supported_formats":[1,999],"min_format":1,"max_format":999}}""".toByteArray()
         if (refmaps.isNotEmpty()) {
             // Every entry is keyed by the name of a mixin class, which is different in each build.
             val mappings = sortedMapOf<String, Any?>()
@@ -188,7 +200,7 @@ tasks.register("bundle") {
             entries["mcmcp.refmap.json"] = JsonOutput.toJson(mapOf("mappings" to mappings, "data" to data)).toByteArray()
         }
         val refmapLine = if (refmaps.isEmpty()) "" else "\n  \"refmap\": \"mcmcp.refmap.json\","
-        entries["mcmcp.mixins.json"] = """
+        if (!isClassic) entries["mcmcp.mixins.json"] = """
             {
               "required": true,$refmapLine
               "package": "io.github.dnlblasco.mcmcp.bundle.mixins",
@@ -222,8 +234,9 @@ tasks.register("bundle") {
             ordering = "NONE"
             side = "CLIENT"
         """.trimIndent().toByteArray()
-        val versions = builds.map { it.first }
-        if (target == "neoforge") {
+        if (isClassic) {
+            entries["mcmod.info"] = """[{"modid": "mcmcp", "name": "McMCP", "version": "$version", "description": "An MCP server inside Minecraft, so an assistant can play, build and use the game.", "authorList": ["dnlblasco"]}]""".toByteArray()
+        } else if (target == "neoforge") {
             // NeoForge renamed the file in 20.5, and reads the old one before that.
             val (old, new) = versions.partition { versionKey(it) < versionKey("1.20.5") }
             if (old.isNotEmpty()) entries["META-INF/mods.toml"] = toml(old)
@@ -234,7 +247,8 @@ tasks.register("bundle") {
         val file = output.get().asFile
         file.parentFile.mkdirs()
         ZipOutputStream(file.outputStream()).use { out ->
-            out.add("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\nMixinConfigs: mcmcp.mixins.json\r\n\r\n".toByteArray())
+            val mixinLine = if (isClassic) "" else "MixinConfigs: mcmcp.mixins.json\r\n"
+            out.add("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\n$mixinLine\r\n".toByteArray())
             for ((name, bytes) in entries) out.add(name, bytes)
         }
         println("${builds.size} builds -> ${file.name}, ${file.length() / 1024} KiB")
