@@ -61,7 +61,8 @@ unimined.minecraft {
     side("combined")
     mappings {
         searge()
-        mcp(mappingChannel, mappingVersion)
+        // A published jar is run on the names the real game has, so there is nothing to translate.
+        if (providers.gradleProperty("publishedJar").isPresent) devNamespace("searge") else mcp(mappingChannel, mappingVersion)
     }
     minecraftForge {
         loader(forgeVersion)
@@ -254,21 +255,19 @@ if (providers.gradleProperty("jar").isPresent) {
     kotlin.sourceSets.main { kotlin.setSrcDirs(emptyList<File>()) }
 }
 
-// -PpublishedJar=<path> runs a jar as it is published, with the names of the real game, remapped to the development ones.
+// -PpublishedJar=<path> runs a jar as it is published: in the mods directory, on the names of the real game.
 providers.gradleProperty("publishedJar").orNull?.let { jar ->
     sourceSets.main {
         java.setSrcDirs(emptyList<File>())
         resources.setSrcDirs(emptyList<File>())
     }
     kotlin.sourceSets.main { kotlin.setSrcDirs(emptyList<File>()) }
-    val source = file(jar)
-    // The remapped jar is cached by name, and it differs for every version of the game.
-    val version = source.lastModified().toString() + "-" + mc.replace(".", "")
-    val repository = file("build/jar-under-test")
-    val published = repository.resolve("test/mcmcp/$version")
-    published.mkdirs()
-    source.copyTo(published.resolve("mcmcp-$version.jar"), overwrite = true)
-    published.resolve("mcmcp-$version.pom").writeText("<project><modelVersion>4.0.0</modelVersion><groupId>test</groupId><artifactId>mcmcp</artifactId><version>$version</version></project>")
-    repositories.maven(repository)
-    dependencies { add("modImplementation", "test:mcmcp:$version") }
+    tasks.withType<JavaExec>().matching { it.name.startsWith("runClient") }.configureEach {
+        doFirst {
+            val mods = workingDir.resolve("mods")
+            mods.deleteRecursively()
+            mods.mkdirs()
+            file(jar).copyTo(mods.resolve(file(jar).name))
+        }
+    }
 }
