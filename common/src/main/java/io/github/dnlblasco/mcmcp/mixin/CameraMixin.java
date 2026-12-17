@@ -11,17 +11,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Camera.class)
 abstract class CameraMixin {
-    @Shadow
+    // Forge before 1.17 and 1.20.2 to 1.20.4 run on SRG names, and its build leaves these shadows with the official ones,
+    // so the SRG names are listed as aliases. They are the same on every version of each of those.
+    @Shadow(aliases = {"func_216785_c", "m_90583_"})
     //#if MC >= 12106
     public abstract Vec3 position();
     //#else
     //$$ public abstract Vec3 getPosition();
     //#endif
 
-    @Shadow
+    @Shadow(aliases = {"func_216774_a", "m_90581_"})
     protected abstract void setPosition(Vec3 position);
 
-    @Shadow
+    @Shadow(aliases = {"func_216776_a", "m_90572_"})
     protected abstract void setRotation(float yaw, float pitch);
 
     @Inject(method = "alignWithEntity", at = @At("TAIL"))
